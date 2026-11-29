@@ -812,3 +812,61 @@ GRANT UPDATE (state,application_fence_id,dispatched_at,native_sequence,native_ch
     ON staff_mfa_recovery_commands TO onboarding;
 GRANT USAGE ON SEQUENCE staff_mfa_recovery_commands_generation_seq TO onboarding;
 REVOKE DELETE, TRUNCATE ON staff_mfa_recovery_commands FROM onboarding;
+
+-- Administrator unlock of a locked Helivanta staff account (helivanta#855). The
+-- reason is retained here and never in audit detail or logs. A row is written
+-- once the owner has read the account; processing/unavailable rows may have sent the
+-- native unlock, so they are retried under the same id and never reset.
+CREATE TABLE IF NOT EXISTS staff_account_unlock_commands (
+    id UUID PRIMARY KEY CHECK (substring(id::text,15,1) = '7'),
+    org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
+    product_key TEXT NOT NULL REFERENCES products(key) ON DELETE RESTRICT CHECK (product_key='helivanta'),
+    machine_subject TEXT NOT NULL CHECK (machine_subject ~ '^[A-Za-z0-9_-]{1,200}$'),
+    actor_subject TEXT NOT NULL CHECK (actor_subject ~ '^[A-Za-z0-9_-]{1,200}$'),
+    target_subject TEXT NOT NULL CHECK (target_subject ~ '^[A-Za-z0-9_-]{1,200}$'),
+    provider_org_id TEXT NOT NULL CHECK (provider_org_id='helivanta-' || org_id::text),
+    provider_project_id TEXT NOT NULL CHECK (provider_project_id ~ '^[A-Za-z0-9_-]{1,200}$'),
+    staff_id UUID NOT NULL CHECK (staff_id <> '00000000-0000-0000-0000-000000000000'::uuid),
+    staff_version BIGINT NOT NULL CHECK (staff_version BETWEEN 1 AND 9007199254740991),
+    reason TEXT NOT NULL CHECK (char_length(reason) BETWEEN 1 AND 500 AND reason=btrim(reason) AND reason !~ '[[:cntrl:]]'),
+    state TEXT NOT NULL DEFAULT 'processing' CHECK (state IN ('processing','unavailable','completed','not_locked','rejected')),
+    native_sequence TEXT,
+    -- Committed immediately before the native unlock request: without it,
+    -- nothing was sent and a later active readback is not this command's unlock.
+    native_unlock_sent_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    CHECK (actor_subject <> target_subject),
+    CHECK (state<>'completed' OR native_unlock_sent_at IS NOT NULL),
+    CHECK ((state='completed' AND native_sequence IS NOT NULL AND native_sequence ~ '^[1-9][0-9]{0,19}$'
+            AND native_sequence::numeric <= 18446744073709551615)
+        OR (state<>'completed' AND native_sequence IS NULL))
+);
+CREATE INDEX IF NOT EXISTS staff_account_unlock_org ON staff_account_unlock_commands(org_id,target_subject);
+
+CREATE OR REPLACE FUNCTION guard_staff_account_unlock_command() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF (NEW.id,NEW.org_id,NEW.product_key,NEW.machine_subject,NEW.actor_subject,NEW.target_subject,NEW.provider_org_id,
+            NEW.provider_project_id,NEW.staff_id,NEW.staff_version,NEW.reason,NEW.created_at)
+        IS DISTINCT FROM (OLD.id,OLD.org_id,OLD.product_key,OLD.machine_subject,OLD.actor_subject,OLD.target_subject,OLD.provider_org_id,
+            OLD.provider_project_id,OLD.staff_id,OLD.staff_version,OLD.reason,OLD.created_at)
+       OR NEW.updated_at < OLD.updated_at
+       OR NOT ((OLD.state='processing' AND NEW.state IN ('processing','unavailable','completed','not_locked','rejected'))
+           OR (OLD.state='unavailable' AND NEW.state='processing'))
+       OR (NEW.native_unlock_sent_at IS DISTINCT FROM OLD.native_unlock_sent_at
+           AND NOT (OLD.native_unlock_sent_at IS NULL AND OLD.state='processing' AND NEW.state='processing')) THEN
+        RAISE EXCEPTION 'staff account unlock command transition refused' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $$;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='staff_account_unlock_commands'::regclass AND tgname='staff_account_unlock_command_guard') THEN
+        CREATE TRIGGER staff_account_unlock_command_guard BEFORE UPDATE ON staff_account_unlock_commands
+            FOR EACH ROW EXECUTE FUNCTION guard_staff_account_unlock_command();
+    END IF;
+END $$;
+GRANT SELECT ON staff_account_unlock_commands TO onboarding;
+GRANT INSERT (id,org_id,product_key,machine_subject,actor_subject,target_subject,provider_org_id,provider_project_id,
+    staff_id,staff_version,reason,state) ON staff_account_unlock_commands TO onboarding;
+GRANT UPDATE (state,native_sequence,native_unlock_sent_at,updated_at) ON staff_account_unlock_commands TO onboarding;
+REVOKE DELETE, TRUNCATE ON staff_account_unlock_commands FROM onboarding;
