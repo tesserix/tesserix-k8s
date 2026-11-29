@@ -140,12 +140,107 @@ def referrer_subjects(version: Mapping[str, Any]) -> set[str]:
     }
 
 
+@dataclass(frozen=True)
+class DigestPins:
+    """Digests consumer Dockerfiles pin, per package (casefolded name).
+
+    `complete=False` means the scan could not establish the pins. That is not
+    "nothing is pinned": cleanup then deletes nothing, because a digest we could
+    not read may be exactly the one a consumer's next build pulls.
+    """
+
+    by_package: Mapping[str, frozenset[str]]
+    complete: bool = True
+
+
+_DOCKERFILE_MAX_PER_REPO = 200
+_DOCKERFILE_MAX_BYTES = 1_000_000
+
+
+def is_dockerfile_path(path: str) -> bool:
+    name = path.rsplit("/", 1)[-1].casefold()
+    return name == "dockerfile" or name.startswith("dockerfile.") or name.endswith(
+        ".dockerfile"
+    )
+
+
+def parse_dockerfile_pins(org: str, text: str) -> dict[str, set[str]]:
+    """`ghcr.io/<org>/<package>[:tag]@sha256:<hex>` anywhere in the file.
+
+    Matching the reference itself, not the instruction, covers FROM lines and
+    `ARG BASE=ghcr.io/...@sha256:...` alike. A mention in a comment over-protects,
+    which only costs a little storage. Tag-only references and other registries
+    or orgs do not match.
+    """
+    pattern = re.compile(
+        rf"ghcr\.io/{re.escape(org)}/(?P<pkg>[a-z0-9._-]+(?:/[a-z0-9._-]+)*)"
+        r"(?::[\w.-]+)?@(?P<digest>sha256:[0-9a-f]{64})",
+        re.IGNORECASE,
+    )
+    pins: dict[str, set[str]] = {}
+    for match in pattern.finditer(text):
+        pins.setdefault(match["pkg"].casefold(), set()).add(match["digest"].lower())
+    return pins
+
+
+def scan_dockerfile_pins(client: GitHubClient, org: str) -> DigestPins:
+    """Collect digest pins from every Dockerfile on every org repo's default branch.
+
+    Any read failure (API error after retries, soft deadline, truncated tree,
+    oversized or over-numerous Dockerfiles) makes the whole scan incomplete: we
+    cannot tell which package the unread file pins, so no package is safe.
+    """
+    quoted_org = urllib.parse.quote(org, safe="")
+    pins: dict[str, set[str]] = {}
+    try:
+        repos = client.paginated(f"/orgs/{quoted_org}/repos?type=all")
+        for repo in repos:
+            name = urllib.parse.quote(str(repo["name"]), safe="")
+            branch = repo.get("default_branch")
+            if not branch:
+                continue  # no commits, so no Dockerfiles
+            tree_response = client.call(
+                "GET",
+                f"/repos/{quoted_org}/{name}/git/trees/"
+                f"{urllib.parse.quote(str(branch), safe='')}?recursive=1",
+                expected=(200, 409),
+            )
+            if tree_response.status == 409:
+                continue  # GitHub's answer for an empty repository
+            tree = tree_response.json()
+            if tree.get("truncated"):
+                raise CleanupError(f"{repo['name']}: git tree truncated")
+            files = [
+                entry
+                for entry in tree.get("tree", ())
+                if entry.get("type") == "blob" and is_dockerfile_path(entry["path"])
+            ]
+            if len(files) > _DOCKERFILE_MAX_PER_REPO:
+                raise CleanupError(f"{repo['name']}: {len(files)} Dockerfiles")
+            for entry in files:
+                if int(entry.get("size", 0)) > _DOCKERFILE_MAX_BYTES:
+                    raise CleanupError(f"{repo['name']}/{entry['path']}: too large")
+                blob = client.call(
+                    "GET", f"/repos/{quoted_org}/{name}/git/blobs/{entry['sha']}"
+                ).json()
+                if blob.get("encoding") != "base64":
+                    raise CleanupError(f"{repo['name']}/{entry['path']}: bad blob")
+                text = base64.b64decode(blob["content"]).decode("utf-8", "replace")
+                for package, digests in parse_dockerfile_pins(org, text).items():
+                    pins.setdefault(package, set()).update(digests)
+    except (CleanupError, SoftDeadlineReached, KeyError, TypeError, ValueError) as error:
+        print(f"Dockerfile pin scan incomplete: {error!r}", flush=True)
+        return DigestPins({}, complete=False)
+    return DigestPins({k: frozenset(v) for k, v in pins.items()})
+
+
 def select_deletable_versions(
     versions: Sequence[Mapping[str, Any]],
     *,
     cutoff: dt.datetime,
     keep: int,
     protected_tags: Iterable[str] = (),
+    protected_digests: Iterable[str] = (),
 ) -> list[Mapping[str, Any]]:
     """Return the versions no retention rule covers, newest first.
 
@@ -159,8 +254,12 @@ def select_deletable_versions(
     A version carrying any protected tag is never deletable, however old it is:
     something in production is pinned to it. Age is a poor proxy for "unused" —
     an app that simply has not been rebuilt in months is still running.
+
+    Likewise a version whose digest (its name) is in `protected_digests`: a
+    consumer Dockerfile pins that base image, and its next build would fail.
     """
     protected = {tag for tag in protected_tags if tag}
+    pinned = {digest for digest in protected_digests if digest}
     ordered = sorted(
         versions,
         key=lambda version: (
@@ -178,6 +277,7 @@ def select_deletable_versions(
             for version in ordered
             if parse_github_time(str(version["updated_at"])) >= cutoff
             or protected & set(version_tag_list(version))
+            or str(version.get("name")) in pinned
         ),
     ]
     retained_ids = {int(version["id"]) for version in retained}
@@ -429,6 +529,7 @@ def drop_referenced_untagged(
     repository: str,
     versions: Sequence[Mapping[str, Any]],
     deletable: Sequence[Mapping[str, Any]],
+    protected_digests: Iterable[str] = (),
 ) -> list[Mapping[str, Any]]:
     """Keep untagged versions that kept tags still reference (or might).
 
@@ -444,12 +545,15 @@ def drop_referenced_untagged(
         referenced = None
     else:
         deletable_ids = {int(v["id"]) for v in deletable}
+        pinned = set(protected_digests)
         try:
             referenced = set()
             for version in versions:
                 if int(version["id"]) in deletable_ids:
                     continue
-                if not version_tag_list(version):
+                # A pinned index whose tag has moved on is untagged but its
+                # platform manifests must survive just the same.
+                if not version_tag_list(version) and str(version["name"]) not in pinned:
                     continue
                 referenced |= registry.child_digests(
                     repository, str(version["name"])
@@ -520,6 +624,7 @@ def cleanup(
     resume_after: str = "",
     protected_tags: Iterable[str] = (),
     registry: RegistryClient | None = None,
+    digest_pins: DigestPins | None = None,
     now: dt.datetime | None = None,
 ) -> CleanupResult:
     protected_tags = set(protected_tags)
@@ -554,11 +659,26 @@ def cleanup(
             versions_path = package_versions_path(org, name)
             versions = client.paginated(versions_path)
             result.versions_examined += len(versions)
+            if digest_pins is not None and not digest_pins.complete:
+                # Fail closed: unknown pins are not "no pins".
+                print(f"{name}: Dockerfile pins unknown; deleting nothing", flush=True)
+                result.packages_processed += 1
+                result.resume_after = name
+                continue
+            pinned = (
+                digest_pins.by_package.get(name.casefold(), frozenset())
+                if digest_pins
+                else frozenset()
+            )
             deletable = select_deletable_versions(
-                versions, cutoff=cutoff, keep=keep, protected_tags=protected_tags
+                versions,
+                cutoff=cutoff,
+                keep=keep,
+                protected_tags=protected_tags,
+                protected_digests=pinned,
             )
             deletable = drop_referenced_untagged(
-                registry, f"{org}/{name}", versions, deletable
+                registry, f"{org}/{name}", versions, deletable, pinned
             )
             print(
                 f"{name}: {len(versions)} versions, {len(deletable)} eligible for deletion",
@@ -651,6 +771,17 @@ def build_parser() -> argparse.ArgumentParser:
             "age — production is running it."
         ),
     )
+    parser.add_argument(
+        "--protect-digests-from",
+        choices=("dockerfiles",),
+        action="append",
+        default=[],
+        help=(
+            "Protect versions whose digest is pinned (ghcr.io/<org>/<pkg>@sha256:...) "
+            "in Dockerfiles on the default branch of every org repository. If the "
+            "scan cannot complete, nothing is deleted."
+        ),
+    )
     return parser
 
 
@@ -687,6 +818,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         api_url=args.api_url,
         deadline_monotonic=deadline,
     )
+    digest_pins = None
+    if "dockerfiles" in args.protect_digests_from:
+        digest_pins = scan_dockerfile_pins(client, args.org)
+        if not digest_pins.complete:
+            print(
+                "ERROR: Dockerfile pin scan incomplete; refusing to delete anything",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            f"Protecting digests pinned by Dockerfiles in "
+            f"{len(digest_pins.by_package)} packages",
+            flush=True,
+        )
     try:
         result = cleanup(
             client,
@@ -697,6 +842,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             resume_after=args.resume_after,
             protected_tags=protected_tags,
             registry=RegistryClient(token),
+            digest_pins=digest_pins,
         )
     except (CleanupError, KeyError, TypeError, ValueError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
