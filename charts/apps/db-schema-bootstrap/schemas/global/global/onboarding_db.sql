@@ -831,9 +831,13 @@ CREATE TABLE IF NOT EXISTS staff_account_unlock_commands (
     reason TEXT NOT NULL CHECK (char_length(reason) BETWEEN 1 AND 500 AND reason=btrim(reason) AND reason !~ '[[:cntrl:]]'),
     state TEXT NOT NULL DEFAULT 'processing' CHECK (state IN ('processing','unavailable','completed','not_locked','rejected')),
     native_sequence TEXT,
+    -- Committed immediately before the native unlock request: without it,
+    -- nothing was sent and a later active readback is not this command's unlock.
+    native_unlock_sent_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     CHECK (actor_subject <> target_subject),
+    CHECK (state<>'completed' OR native_unlock_sent_at IS NOT NULL),
     CHECK ((state='completed' AND native_sequence IS NOT NULL AND native_sequence ~ '^[1-9][0-9]{0,19}$'
             AND native_sequence::numeric <= 18446744073709551615)
         OR (state<>'completed' AND native_sequence IS NULL))
@@ -848,7 +852,9 @@ BEGIN
             OLD.provider_project_id,OLD.staff_id,OLD.staff_version,OLD.reason,OLD.created_at)
        OR NEW.updated_at < OLD.updated_at
        OR NOT ((OLD.state='processing' AND NEW.state IN ('processing','unavailable','completed','not_locked','rejected'))
-           OR (OLD.state='unavailable' AND NEW.state='processing')) THEN
+           OR (OLD.state='unavailable' AND NEW.state='processing'))
+       OR (NEW.native_unlock_sent_at IS DISTINCT FROM OLD.native_unlock_sent_at
+           AND NOT (OLD.native_unlock_sent_at IS NULL AND OLD.state='processing' AND NEW.state='processing')) THEN
         RAISE EXCEPTION 'staff account unlock command transition refused' USING ERRCODE='23514';
     END IF;
     RETURN NEW;
@@ -862,5 +868,5 @@ END $$;
 GRANT SELECT ON staff_account_unlock_commands TO onboarding;
 GRANT INSERT (id,org_id,product_key,machine_subject,actor_subject,target_subject,provider_org_id,provider_project_id,
     staff_id,staff_version,reason,state) ON staff_account_unlock_commands TO onboarding;
-GRANT UPDATE (state,native_sequence,updated_at) ON staff_account_unlock_commands TO onboarding;
+GRANT UPDATE (state,native_sequence,native_unlock_sent_at,updated_at) ON staff_account_unlock_commands TO onboarding;
 REVOKE DELETE, TRUNCATE ON staff_account_unlock_commands FROM onboarding;
