@@ -9,7 +9,14 @@ resources:
     memory: 256Mi
   limits:
     memory: 1Gi
-trustedProxyCIDRs: "10.20.0.0/16"
+# 127.0.0.6/32 is the Istio sidecar's inbound passthrough address: every
+# request reaches the gateway from it. The gateway forwards its own resolved
+# client address to the API as X-Forwarded-For, so while the sidecar was
+# untrusted it forwarded 127.0.0.6 for every caller and the API's per-IP
+# limits were one bucket for all of production (helivanta#1278). Trusting it
+# lets gin walk past the sidecar, istio-ingressgateway and cloudflared (all
+# 10.20.0.0/16) to the address Cloudflare's edge appended.
+trustedProxyCIDRs: "10.20.0.0/16,127.0.0.6/32"
 upstreams:
   platform: http://helivanta-api.helivanta.svc.cluster.local:8080
   mediconnect: http://helivanta-api.helivanta.svc.cluster.local:8080
