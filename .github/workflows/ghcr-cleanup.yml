@@ -2,6 +2,10 @@ name: GHCR Cleanup (3-day retention)
 
 # For every container package in ghcr.io/tesserix:
 #   * always retain any version whose tag is pinned by a chart under charts/;
+#   * always retain any version whose digest is pinned (`ghcr.io/tesserix/<pkg>@sha256:...`)
+#     by a Dockerfile on the default branch of any tesserix repository, with its
+#     platform manifests (tesserix/helivanta#1928). If that scan cannot complete
+#     the run fails and deletes nothing;
 #   * always retain the newest 3 images, with their platform manifests and
 #     signatures, and the newest 3 package versions;
 #   * retain every version updated within the last 3 days; and
@@ -25,11 +29,14 @@ name: GHCR Cleanup (3-day retention)
 # all repositories and Packages: write permission:
 #   * variable GHCR_CLEANUP_APP_CLIENT_ID
 #   * secret   GHCR_CLEANUP_APP_PRIVATE_KEY
+# The Dockerfile scan also needs Contents: read on every repository (the token
+# step requests permission-contents: read; the App installation must grant it).
 # GitHub currently returns HTTP 400 when an installation token lists container
 # packages for some organizations. Until GitHub fixes that API defect, the
 # workflow automatically falls back to:
 #   * secret   GHCR_CLEANUP_TOKEN (classic PAT with read:packages,
-#              delete:packages, and read:org)
+#              delete:packages, and read:org, plus repo to read private
+#              repositories' Dockerfiles)
 #
 # GitHub App installation tokens use an installation-specific rate-limit bucket
 # and expire after one hour. Each run stops after 50 minutes and dispatches a
@@ -76,6 +83,7 @@ jobs:
           # repository available to this organization installation.
           owner: tesserix
           permission-packages: write
+          permission-contents: read
 
       - name: Select a working GitHub Packages token
         id: package-token
@@ -146,6 +154,8 @@ jobs:
             --protect-tags-from charts
             # Kargo pins live image tags in Application helm parameters.
             --protect-tags-from argocd
+            # Consumer Dockerfiles pin base images by digest (helivanta#1928).
+            --protect-digests-from dockerfiles
           )
           if [[ "$DRY_RUN" == "true" ]]; then
             args+=(--dry-run)
@@ -195,7 +205,7 @@ jobs:
             echo "- Versions examined: **$VERSIONS_EXAMINED**"
             echo "- Versions deleted: **$VERSIONS_DELETED**"
             echo "- Versions eligible in dry run: **$VERSIONS_WOULD_DELETE**"
-            echo "- Policy: retain every version newer than **$CUT_OFF**, every tag pinned under charts/ and argocd/, and the newest 3 images per package with their platform manifests and signatures."
+            echo "- Policy: retain every version newer than **$CUT_OFF**, every tag pinned under charts/ and argocd/, every digest pinned by an org Dockerfile, and the newest 3 images per package with their platform manifests and signatures."
             if [[ "$STATUS" == "partial" ]]; then
               echo "- A continuation was dispatched after: **${RESUME_AFTER:-<start>}**"
             fi

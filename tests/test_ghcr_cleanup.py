@@ -1,5 +1,7 @@
+import base64
 import datetime as dt
 import importlib.util
+import json
 import pathlib
 import shutil
 import sys
@@ -535,6 +537,129 @@ class DeployedImageTagTests(unittest.TestCase):
         )
 
         self.assertEqual(set(), ghcr_cleanup.deployed_image_tags(self.root))
+
+
+class DockerfilePinTests(unittest.TestCase):
+    def setUp(self):
+        self.now = dt.datetime(2026, 7, 26, 12, 0, tzinfo=UTC)
+        self.cutoff = self.now - dt.timedelta(days=3)
+
+    def old_versions(self):
+        # ids 1..: 1 is the pinned old index (+2 platform manifests 2, 3), then
+        # three newer images (10, 20, 30) fill keep-3, and 40 is old and unpinned.
+        return [
+            *multi_arch_push(1, 90, now=self.now, tags=["old-pinned"]),
+            *multi_arch_push(10, 10, now=self.now, tags=["a"]),
+            *multi_arch_push(20, 9, now=self.now, tags=["b"]),
+            *multi_arch_push(30, 8, now=self.now, tags=["c"]),
+            version(40, 80, now=self.now, tags=["old-unpinned"]),
+        ]
+
+    def run_cleanup(self, pins):
+        client = FakeCleanupClient([{"name": "base-go-builder"}], {"base-go-builder": self.old_versions()})
+        registry = FakeRegistry({digest(1): {digest(2), digest(3)}})
+        ghcr_cleanup.cleanup(
+            client, org="tesserix", cutoff_delta=dt.timedelta(days=3), keep=3,
+            dry_run=False, registry=registry, digest_pins=pins, now=self.now,
+        )
+        return {int(path.rsplit("/", 1)[1]) for _m, path in client.deleted}
+
+    def test_pinned_digest_and_platform_manifests_survive_but_unpinned_old_is_deleted(self):
+        pins = ghcr_cleanup.DigestPins({"base-go-builder": frozenset({digest(1)})})
+
+        deleted = self.run_cleanup(pins)
+
+        self.assertTrue(deleted.isdisjoint({1, 2, 3}))
+        self.assertIn(40, deleted)
+
+    def test_without_pins_the_old_index_and_manifests_are_deleted(self):
+        # Proves the survival assertion above can fail.
+        deleted = self.run_cleanup(ghcr_cleanup.DigestPins({}))
+
+        self.assertTrue({1, 2, 3, 40} <= deleted)
+
+    def test_pinned_index_whose_tag_moved_still_keeps_platform_manifests(self):
+        versions = self.old_versions()
+        versions[0]["metadata"]["container"]["tags"] = []
+        client = FakeCleanupClient([{"name": "base-go-builder"}], {"base-go-builder": versions})
+        ghcr_cleanup.cleanup(
+            client, org="tesserix", cutoff_delta=dt.timedelta(days=3), keep=3,
+            dry_run=False, registry=FakeRegistry({digest(1): {digest(2), digest(3)}}),
+            digest_pins=ghcr_cleanup.DigestPins({"base-go-builder": frozenset({digest(1)})}),
+            now=self.now,
+        )
+
+        deleted = {int(path.rsplit("/", 1)[1]) for _m, path in client.deleted}
+        self.assertTrue(deleted.isdisjoint({1, 2, 3}))
+
+    def test_incomplete_scan_deletes_nothing(self):
+        deleted = self.run_cleanup(ghcr_cleanup.DigestPins({}, complete=False))
+
+        self.assertEqual(set(), deleted)
+
+    def test_parses_from_and_arg_references_only_for_the_org(self):
+        h1, h2, h3, h4 = ("sha256:" + c * 64 for c in "abcd")
+        text = textwrap.dedent(
+            f"""\
+            ARG GO_BUILDER=ghcr.io/tesserix/base-go-builder@{h1}
+            FROM ghcr.io/tesserix/base-distroless-static:1.2@{h2} AS final
+            FROM ghcr.io/tesserix/tag-only:latest
+            FROM ghcr.io/other-org/base-go-builder@{h3}
+            FROM docker.io/library/golang@{h4}
+            """
+        )
+
+        self.assertEqual(
+            {"base-go-builder": {h1}, "base-distroless-static": {h2}},
+            ghcr_cleanup.parse_dockerfile_pins("tesserix", text),
+        )
+
+    def test_dockerfile_name_forms(self):
+        for path in ("Dockerfile", "a/Dockerfile.api", "b/api.Dockerfile"):
+            self.assertTrue(ghcr_cleanup.is_dockerfile_path(path), path)
+        for path in ("README.md", "Dockerfile/readme.txt", "dockerfile-notes.md"):
+            self.assertFalse(ghcr_cleanup.is_dockerfile_path(path), path)
+
+    def scan(self, *, tree=None, fail=False):
+        text = f"FROM ghcr.io/tesserix/base-go-builder@{digest(7)}\n"
+        blob = {"encoding": "base64", "content": base64.b64encode(text.encode()).decode()}
+
+        class Client:
+            def paginated(_self, path):
+                if fail:
+                    raise ghcr_cleanup.CleanupError("boom")
+                return [{"name": "helivanta", "default_branch": "main"}]
+
+            def call(_self, method, path, *, expected=(200,)):
+                payload = tree or {
+                    "truncated": False,
+                    "tree": [{"type": "blob", "path": "Dockerfile.api", "sha": "s", "size": 10}],
+                }
+                if "/git/blobs/" in path:
+                    payload = blob
+                return ghcr_cleanup.Response(200, {}, json.dumps(payload).encode())
+
+        return ghcr_cleanup.scan_dockerfile_pins(Client(), "tesserix")
+
+    def test_scan_collects_pins_from_repo_dockerfiles(self):
+        pins = self.scan()
+
+        self.assertTrue(pins.complete)
+        self.assertEqual({"base-go-builder": frozenset({digest(7)})}, dict(pins.by_package))
+
+    def test_scan_is_incomplete_on_api_error_and_truncated_tree(self):
+        self.assertFalse(self.scan(fail=True).complete)
+        self.assertFalse(self.scan(tree={"truncated": True, "tree": []}).complete)
+
+    def test_main_refuses_to_run_when_scan_incomplete(self):
+        with mock.patch.dict("os.environ", {"GHCR_TOKEN": "t"}), mock.patch.object(
+            ghcr_cleanup, "scan_dockerfile_pins",
+            return_value=ghcr_cleanup.DigestPins({}, complete=False),
+        ), mock.patch.object(ghcr_cleanup, "cleanup") as cleanup:
+            code = ghcr_cleanup.main(["--org", "tesserix", "--protect-digests-from", "dockerfiles"])
+
+        self.assertEqual(1, code)
+        cleanup.assert_not_called()
 
 
 if __name__ == "__main__":
