@@ -334,6 +334,10 @@ CREATE TABLE IF NOT EXISTS account_discovery_challenges (
 CREATE INDEX IF NOT EXISTS account_discovery_recipient_budget ON account_discovery_challenges(email,created_at);
 CREATE INDEX IF NOT EXISTS account_discovery_source_budget ON account_discovery_challenges(source_hash,created_at);
 CREATE INDEX IF NOT EXISTS account_discovery_expiry ON account_discovery_challenges(created_at);
+-- A password_recovery proof may later be adopted into one tenant-bound recovery
+-- challenge (helivanta#1939); an accounts proof never authorizes a reset.
+ALTER TABLE account_discovery_challenges ADD COLUMN IF NOT EXISTS purpose TEXT NOT NULL DEFAULT 'accounts'
+    CHECK (purpose IN ('accounts','password_recovery'));
 
 GRANT USAGE ON SCHEMA public TO onboarding;
 
@@ -659,11 +663,27 @@ CREATE INDEX IF NOT EXISTS password_recovery_recipient_budget ON password_recove
 CREATE INDEX IF NOT EXISTS password_recovery_source_budget ON password_recovery_challenges(source_hash,created_at);
 CREATE INDEX IF NOT EXISTS password_recovery_expiry ON password_recovery_challenges(created_at);
 CREATE INDEX IF NOT EXISTS password_recovery_browser_proof ON password_recovery_challenges(tenant_id,browser_hash,email,expires_at) WHERE verified_at IS NOT NULL;
+-- helivanta#1939: a verified password_recovery discovery proof is adopted, once,
+-- into one tenant-bound challenge. The copied proof is already verified, its mail
+-- was accepted (verification proves it arrived) and no second code is sent.
+ALTER TABLE password_recovery_challenges ADD COLUMN IF NOT EXISTS origin TEXT NOT NULL DEFAULT 'mail'
+    CHECK (origin IN ('mail','discovery'));
+ALTER TABLE password_recovery_challenges ADD COLUMN IF NOT EXISTS discovery_id UUID
+    CHECK (discovery_id IS NULL OR substring(discovery_id::text,15,1) = '7');
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='password_recovery_challenges'::regclass AND conname='password_recovery_challenge_origin') THEN
+        ALTER TABLE password_recovery_challenges ADD CONSTRAINT password_recovery_challenge_origin
+            CHECK ((origin = 'mail' AND discovery_id IS NULL)
+                OR (origin = 'discovery' AND discovery_id IS NOT NULL AND verified_at IS NOT NULL AND delivery_outcome = 'accepted'));
+    END IF;
+END $$;
+-- One proof resets at most one account.
+CREATE UNIQUE INDEX IF NOT EXISTS password_recovery_discovery_adoption ON password_recovery_challenges(discovery_id) WHERE discovery_id IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION guard_password_recovery_challenge() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF (NEW.id,NEW.tenant_id,NEW.browser_hash,NEW.source_hash,NEW.email,NEW.code_hash,NEW.created_at,NEW.expires_at)
-        IS DISTINCT FROM (OLD.id,OLD.tenant_id,OLD.browser_hash,OLD.source_hash,OLD.email,OLD.code_hash,OLD.created_at,OLD.expires_at)
+    IF (NEW.id,NEW.tenant_id,NEW.browser_hash,NEW.source_hash,NEW.email,NEW.code_hash,NEW.created_at,NEW.expires_at,NEW.origin,NEW.discovery_id)
+        IS DISTINCT FROM (OLD.id,OLD.tenant_id,OLD.browser_hash,OLD.source_hash,OLD.email,OLD.code_hash,OLD.created_at,OLD.expires_at,OLD.origin,OLD.discovery_id)
        OR NEW.updated_at < OLD.updated_at
        OR NEW.attempts < OLD.attempts OR NEW.attempts > OLD.attempts + 1
        OR (OLD.verified_at IS NOT NULL AND (NEW.verified_at IS DISTINCT FROM OLD.verified_at OR NEW.attempts <> OLD.attempts))

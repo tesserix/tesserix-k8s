@@ -42,3 +42,17 @@ class PasswordRecoverySchema(unittest.TestCase):
         self.assertIn("WHERE state IN ('prepared','processing','applied','unconfirmed')", text)
         self.assertIn("OLD.state='prepared' AND NEW.state IN ('processing','cancelled')", text)
         self.assertIn("'prepared','processing','applied','completed','refused','unconfirmed','cancelled'", text)
+
+    def test_discovery_adoption_is_one_use_and_immutable(self):
+        text = SCHEMA.read_text()
+        self.assertIn("ADD COLUMN IF NOT EXISTS purpose TEXT NOT NULL DEFAULT 'accounts'", text)
+        self.assertIn("CHECK (purpose IN ('accounts','password_recovery'))", text)
+        self.assertIn("ADD COLUMN IF NOT EXISTS origin TEXT NOT NULL DEFAULT 'mail'", text)
+        self.assertIn("origin = 'discovery' AND discovery_id IS NOT NULL AND verified_at IS NOT NULL AND delivery_outcome = 'accepted'", text)
+        self.assertIn('CREATE UNIQUE INDEX IF NOT EXISTS password_recovery_discovery_adoption ON password_recovery_challenges(discovery_id)', text)
+        guard = text[text.index('CREATE OR REPLACE FUNCTION guard_password_recovery_challenge()'):]
+        guard = guard[:guard.index('END $$;')]
+        self.assertIn('NEW.origin,NEW.discovery_id', guard)
+        self.assertIn('OLD.origin,OLD.discovery_id', guard)
+        # Columns exist before the guard trigger is attached on a fresh install.
+        self.assertLess(text.index('ADD COLUMN IF NOT EXISTS discovery_id'), text.index('CREATE TRIGGER password_recovery_challenge_guard'))
