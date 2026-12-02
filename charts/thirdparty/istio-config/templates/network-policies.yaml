@@ -12,7 +12,7 @@ DISABLED when .Values.features.networkPolicies.enabled is false
 # Default Deny Policies
 # Each namespace gets a default deny ingress to prevent unexpected traffic
 # =============================================================================
-{{- range $key, $ns := .Values.appNamespaces }}
+{{- range $key, $ns := (include "istio-config.activeAppNamespaces" . | fromJson) }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -587,6 +587,7 @@ spec:
 # =============================================================================
 {{- if .Values.appNamespaces.stockpilot }}
 ---
+{{- if not (has .Values.appNamespaces.stockpilot .Values.retiredNamespaces) }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -645,6 +646,8 @@ spec:
 # Scrapper Namespace Policies
 # =============================================================================
 {{- if .Values.appNamespaces.scrapper }}
+{{- end }}
+
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -717,6 +720,7 @@ spec:
 # =============================================================================
 {{- if .Values.appNamespaces.devai }}
 ---
+{{- if not (has .Values.appNamespaces.devai .Values.retiredNamespaces) }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -777,6 +781,8 @@ spec:
 {{- range $name := list "agentregistry" "agentgateway" "kagent" }}
 {{- $ns := index $.Values.appNamespaces $name | default "" }}
 {{- if $ns }}
+{{- end }}
+
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -1607,7 +1613,7 @@ spec:
 # =============================================================================
 # Default Egress Policies - Allow necessary traffic
 # =============================================================================
-{{- range $key, $ns := .Values.appNamespaces }}
+{{- range $key, $ns := (include "istio-config.activeAppNamespaces" . | fromJson) }}
 {{- /* AgentGateway's Vertex/PSC-aware egress policy is owned by agentic-istio. */}}
 {{- if ne $key "agentgateway" }}
 ---

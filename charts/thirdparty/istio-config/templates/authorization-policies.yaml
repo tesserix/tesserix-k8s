@@ -243,6 +243,7 @@ spec:
 # AI stock analysis platform
 # =============================================================================
 ---
+{{- if not (has .Values.appNamespaces.stockpilot .Values.retiredNamespaces) }}
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
@@ -257,8 +258,10 @@ spec:
         - source:
             namespaces:
               - istio-ingress
+{{- end }}
 
 ---
+{{- if not (has .Values.appNamespaces.stockpilot .Values.retiredNamespaces) }}
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
@@ -278,8 +281,10 @@ spec:
             namespaces:
               - monitoring
               - istio-system
+{{- end }}
 
 ---
+{{- if not (has .Values.appNamespaces.stockpilot .Values.retiredNamespaces) }}
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
@@ -296,6 +301,8 @@ spec:
 # Scrapper Namespace Policies
 # Social media scrapper platform
 # =============================================================================
+{{- end }}
+
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -583,7 +590,7 @@ spec:
 # Allow unauthenticated access to health checks, login, etc.
 # =============================================================================
 {{- $skipAuthPolicy := $.Values.skipAuthPolicyNamespaces | default list }}
-{{- range $key, $ns := .Values.appNamespaces }}
+{{- range $key, $ns := (include "istio-config.activeAppNamespaces" . | fromJson) }}
 {{- if not (has $key $skipAuthPolicy) }}
 ---
 apiVersion: security.istio.io/v1
