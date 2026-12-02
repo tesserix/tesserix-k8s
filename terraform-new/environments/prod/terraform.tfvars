@@ -154,52 +154,41 @@ cluster_labels = {
 }
 
 # =============================================================================
-# Node Pool Configuration - On-Demand under 3-year E2 CUD
+# Node Pool Configuration - Single regional Spot pool
 # =============================================================================
-# E2 CUDs (36-month, console-purchased, not managed here): e2-cud-asia-south1
-# 30 vCPU / 120 GB to 2029-08-30, commitment-20260925-133025 18 vCPU to
-# 2029-09-26. CUDs only apply to STANDARD provisioning, so the single worker
-# pool runs on-demand: 3-7 x e2-standard-8 = 24-56 vCPU / 96-224 GB, with the
-# committed slice at the discounted rate and any remainder on-demand.
-# Memory requests run close to allocatable — the autoscaler is expected to
-# sit at 4+ nodes; do not lower total_max_count without right-sizing first.
-#
-# spot flag is immutable on a node pool: flipping it REPLACES the pool.
+# Spot capacity is interruptible; regional totals are 3-6 e2-standard-8 nodes.
+# CUD cancellation is handled separately by Google billing case 78249864.
 # =============================================================================
 
-# Phase 1 moved optimized-v2 to on-demand while small-support kept serving;
-# phase 2 (this change) removes small-support, leaving a single on-demand pool
-# sized to the CUD. min 3 nodes = 24 vCPU / 96 GB; the autoscaler grows to 5
-# for former small-support load, and the slice above 30/120 bills on-demand.
 use_spot_instances = null
 
 node_pools = [
   {
-    name                        = "optimized-v2"
+    name                        = "optimized-spot"
     machine_type                = "e2-standard-8" # 8 vCPU, 32GB RAM
     disk_size_gb                = 80
     disk_type                   = "pd-standard"
-    spot                        = false
+    spot                        = true
     initial_node_count          = 1
     min_count                   = 0 # Per-zone min (using total counts instead)
     max_count                   = 0 # Per-zone max (using total counts instead)
     total_min_count             = 3 # 24 vCPU / 96 GB floor; autoscaler adds nodes up to max
-    total_max_count             = 6 # Plus one general-e2 node: 56 vCPU / 224 GiB E2 CUD ceiling
+    total_max_count             = 6 # Regional total, not per-zone
     location_policy             = "BALANCED"
     max_pods_per_node           = 110
     auto_repair                 = true
     auto_upgrade                = true
-    max_surge                   = 1
-    max_unavailable             = 0
+    max_surge                   = 0
+    max_unavailable             = 1
     enable_secure_boot          = true
     enable_integrity_monitoring = true
     labels = {
       workload     = "infrastructure"
       optimized    = "true"
       environment  = "prod"
-      provisioning = "on-demand"
+      provisioning = "spot"
     }
-    tags   = ["prod", "tesseract", "optimized", "on-demand"]
+    tags   = ["prod", "tesseract", "optimized", "spot"]
     taints = []
   }
 ]

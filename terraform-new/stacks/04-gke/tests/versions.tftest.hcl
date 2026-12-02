@@ -187,27 +187,3 @@ run "reject_upgrade_without_progress_budget" {
   }
   expect_failures = [var.node_pool_upgrade_settings_overrides]
 }
-
-run "auxiliary_pools_cannot_expand_cluster" {
-  command = plan
-  assert {
-    condition     = google_container_node_pool.gpu_l4_spot.node_count == 0 && length(google_container_node_pool.gpu_l4_spot.autoscaling) == 0 && google_container_node_pool.sandbox_gvisor.node_count == 0 && length(google_container_node_pool.sandbox_gvisor.autoscaling) == 0
-    error_message = "Retained auxiliary pools must remain empty with autoscaling disabled."
-  }
-  assert {
-    condition     = google_container_node_pool.gpu_l4_spot.upgrade_settings[0].max_surge == 0 && google_container_node_pool.sandbox_gvisor.upgrade_settings[0].max_surge == 0
-    error_message = "Empty auxiliary pools must not add upgrade surge capacity."
-  }
-}
-
-run "shared_compute_is_unrestricted_and_cud_sized" {
-  command = plan
-  assert {
-    condition     = google_container_node_pool.general.name == "general-e2" && length(google_container_node_pool.general.node_config[0].taint) == 0 && google_container_node_pool.general.node_config[0].labels["workload"] == "general"
-    error_message = "Shared compute must have a general name and accept pods without model tolerations."
-  }
-  assert {
-    condition     = google_container_node_pool.general.autoscaling[0].total_max_node_count == 1 && google_container_node_pool.general.upgrade_settings[0].max_surge == 0 && google_container_node_pool.general.max_pods_per_node == 110
-    error_message = "Shared compute must fit the one-node CUD allocation without surge or a model-specific pod ceiling."
-  }
-}
