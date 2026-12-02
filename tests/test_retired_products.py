@@ -68,3 +68,15 @@ def test_shared_secret_readers_remain_registered():
     actual = {identity(d) for d in live}
     for name in ["fe3dr-appdeps-readers.yaml", "kora-openbao-readers.yaml", "devai-openbao-readers.yaml"]:
         assert {identity(d) for d in documents("external-secrets/prod/" + name)} <= actual
+
+
+def test_kora_keeps_shared_sandbox_sync_operator_without_devai_namespace():
+    resources = kustomize("k8s/operators/db-anonymise-kora")
+    deployment = next(d for d in resources if d["kind"] == "Deployment")
+    assert deployment["metadata"]["namespace"] == "kora"
+    binding = next(d for d in resources if d["kind"] == "ClusterRoleBinding")
+    assert binding["subjects"][0]["namespace"] == "kora"
+    assert any(d["kind"] == "SandboxDataSync" and d["metadata"]["name"] == "kora-evals" for d in resources)
+    assert not any(d.get("metadata", {}).get("namespace") == "devai" for d in resources)
+    apps = kustomize("argocd/prod/infrastructure")
+    assert any(d.get("metadata", {}).get("name") == "sandbox-sync-operator" for d in apps)
