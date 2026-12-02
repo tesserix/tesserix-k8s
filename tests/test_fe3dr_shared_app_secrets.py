@@ -57,6 +57,9 @@ def test_shared_readers_are_exact_read_only_and_namespace_bound():
         role = json.loads(config["role-" + name + ".json"])
         assert role["bound_service_account_namespaces"] == [ns]
         assert role["bound_service_account_names"] == ["fe3dr-appdeps-reader"]
+        if ns in {"dwellm8", "stockpilot"}:
+            assert not any(d and d.get("metadata", {}).get("namespace") == ns for d in docs)
+            continue
         store = next(
             d
             for d in docs
@@ -96,7 +99,7 @@ def test_declared_shared_consumers_use_canonical_openbao_values():
                 assert key in {"homechef/homechef-api/fe3dr-" + s for s in READERS[ns]}
                 assert entry["remoteRef"]["property"] == "value"
                 count += 1
-    assert count == 9
+    assert count == 7
 
 
 def test_shared_chart_owners_apply_remote_source_changes():

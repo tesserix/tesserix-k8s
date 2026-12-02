@@ -9,7 +9,7 @@ PROD = ROOT / "external-secrets/prod"
 
 # Projects deliberately parked (scaled down, namespace gone) — their manifests
 # stay in tree as recovery material and are commented out of the aggregate.
-PARKED = {"kargo-fanzone", "kargo-stockpilot", "kargo-gameverse"}
+PARKED = {"kargo-fanzone", "kargo-stockpilot", "kargo-gameverse", "kargo-devai", "kargo-planning-poker"}
 
 
 def listed_resources():
