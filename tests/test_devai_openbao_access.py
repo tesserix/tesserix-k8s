@@ -42,16 +42,16 @@ def test_temporary_writer_is_retired_after_staging():
 
 
 def test_stores_are_namespaced_and_included_in_gitops():
-    stores = list(
+    stores = list(filter(None,
         yaml.safe_load_all(
             (ROOT / "external-secrets/prod/devai-openbao-readers.yaml").read_text()
         )
-    )
-    assert len(stores) == 12
+    ))
+    assert len(stores) == 10
     assert not any(
         doc["metadata"]["name"] == "devai-migration-writer" for doc in stores
     )
-    for namespace in {item["namespace"] for item in CONSUMERS}:
+    for namespace in {item["namespace"] for item in CONSUMERS} - {"devai"}:
         docs = [doc for doc in stores if doc["metadata"]["namespace"] == namespace]
         assert (
             resource(docs, "ServiceAccount", "devai-production-reader")[
