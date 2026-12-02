@@ -634,6 +634,27 @@ CREATE INDEX IF NOT EXISTS staff_identity_invitation_command_idx
 GRANT SELECT, INSERT ON staff_identity_invitation_attempts TO onboarding;
 GRANT UPDATE (accepted_at, provider_id, consumed_at, proof_attempts, proof_uncertain) ON staff_identity_invitation_attempts TO onboarding;
 REVOKE DELETE, TRUNCATE ON staff_identity_invitation_attempts FROM onboarding;
+-- helivanta#1948: the current product-authorised human who requested a product
+-- delivery. NULL marks a recipient-initiated resend (or a row from before #1948).
+-- Not in the UPDATE grant above, so it is immutable once inserted.
+ALTER TABLE staff_identity_invitation_attempts ADD COLUMN IF NOT EXISTS requested_by TEXT
+    CHECK (requested_by ~ '^[A-Za-z0-9_-]{1,200}$');
+
+-- helivanta#1948: a product revocation supersedes every delivery up to and
+-- including through_sequence and suspends recipient resend until a later product
+-- delivery (requested_by IS NOT NULL). Append-only; the ID is the product's
+-- idempotency key, so a late retry never revokes a newer delivery.
+CREATE TABLE IF NOT EXISTS staff_identity_invitation_revocations (
+    id UUID PRIMARY KEY CHECK (substring(id::text, 15, 1) = '7'),
+    command_id UUID NOT NULL REFERENCES staff_identity_setups(command_id) ON DELETE RESTRICT,
+    through_sequence BIGINT NOT NULL CHECK (through_sequence >= 0),
+    requested_by TEXT NOT NULL CHECK (requested_by ~ '^[A-Za-z0-9_-]{1,200}$'),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_identity_invitation_revocation_command_idx
+    ON staff_identity_invitation_revocations(command_id, through_sequence DESC);
+GRANT SELECT, INSERT ON staff_identity_invitation_revocations TO onboarding;
+REVOKE UPDATE, DELETE, TRUNCATE ON staff_identity_invitation_revocations FROM onboarding;
 
 -- Returning-account mailbox proof is never a signup or account-discovery capability.
 CREATE TABLE IF NOT EXISTS password_recovery_delivery_ids (
