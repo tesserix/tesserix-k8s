@@ -79,10 +79,11 @@ resource "google_kms_crypto_key_iam_member" "key_members" {
 resource "google_storage_bucket" "buckets" {
   for_each = { for bucket in var.buckets : bucket.name => bucket }
 
-  name          = each.value.name
-  project       = var.project_id
-  location      = each.value.location != null ? each.value.location : var.default_bucket_location
-  storage_class = each.value.storage_class
+  name     = each.value.name
+  project  = var.project_id
+  location = each.value.location != null ? each.value.location : var.default_bucket_location
+  # Preserve the shared backup bucket's current class during data retirement.
+  storage_class = each.key == "tesseract-prod-backups-in" ? "STANDARD" : each.value.storage_class
   force_destroy = each.value.force_destroy
 
   uniform_bucket_level_access = each.value.uniform_bucket_level_access
@@ -111,6 +112,34 @@ resource "google_storage_bucket" "buckets" {
         matches_suffix             = lifecycle_rule.value.condition.matches_suffix
         num_newer_versions         = lifecycle_rule.value.condition.num_newer_versions
         days_since_noncurrent_time = lifecycle_rule.value.condition.days_since_noncurrent_time
+      }
+    }
+  }
+
+  # Retired product data expires at the existing retention floor. Other prefixes
+  # retain the normal backup lifecycle and the bucket-wide recovery protection.
+  dynamic "retention_policy" {
+    for_each = each.key == "tesseract-prod-backups-in" ? [1] : []
+    content {
+      retention_period = 2592000
+    }
+  }
+
+  dynamic "lifecycle_rule" {
+    for_each = each.key == "tesseract-prod-backups-in" ? [1] : []
+    content {
+      action {
+        type = "Delete"
+      }
+      condition {
+        age = 0
+        matches_prefix = [
+          "devai-postgres/",
+          "planning-poker-postgres/",
+          "stockpilot-postgres/",
+          "dwellm8-postgres/",
+          "dwellm8-temporal-postgres/",
+        ]
       }
     }
   }

@@ -6,7 +6,7 @@ import yaml
 ROOT = Path(__file__).parents[1]
 
 def test_all_reviewed_live_bindings_render_with_namespaced_openbao_sources():
-    expected = json.loads((ROOT / 'tests/kora-consumers.json').read_text())
+    expected = [c for c in json.loads((ROOT / 'tests/kora-consumers.json').read_text()) if c['namespace'] != 'devai']
     owners = {c['owner'].split(':')[0] for c in expected} - {'external-secrets-resources', 'kora-secrets'}
     docs = list(yaml.safe_load_all(subprocess.check_output(['kubectl','kustomize',str(ROOT/'external-secrets/prod')],text=True)))
     docs += list(yaml.safe_load_all(subprocess.check_output(['kubectl','kustomize',str(ROOT/'external-secrets/prod/kora')],text=True)))
