@@ -174,7 +174,6 @@ class TemporalPlatformManifestTests(unittest.TestCase):
                 "helivanta-documents-prod",
                 "kora",
                 "mark8ly",
-                "postiz",
             },
             namespaces,
         )
@@ -220,7 +219,6 @@ class TemporalPlatformManifestTests(unittest.TestCase):
                 "helivanta",
                 "kora",
                 "mark8ly",
-                "postiz",
             },
             peers,
         )

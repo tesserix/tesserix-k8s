@@ -16,7 +16,6 @@ APPLICATIONS = [
     "global/global-postgres",
     "helivanta/helivanta-postgres",
     "kora/kora-postgres",
-    "ai-apps/postiz-postgres",
     "ai-apps/support-platform-postgres",
     "global/tesserix-postgres",
 ]

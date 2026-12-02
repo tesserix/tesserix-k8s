@@ -7,7 +7,7 @@ namespace.
 | Instance | Eviction | AOF | Consumers |
 |---|---|---|---|
 | `global-valkey-cache` | `allkeys-lru` | off | devai, homechef, marketplace, tesserix |
-| `global-valkey-queue` | `noeviction` | on | openpanel, postiz |
+| `global-valkey-queue` | `noeviction` | on | openpanel |
 
 They are split because the two workloads need opposite policies: an LRU that
 protects cache hit rate would silently evict queued jobs, and a `noeviction`
@@ -54,8 +54,8 @@ The URL must still carry a placeholder password. go-redis only sends AUTH when
 the password is non-empty (`redis.go`: `} else if password != ""`), so a
 username-only URL authenticates as `default` and fails with NOAUTH.
 
-The queue instance runs with `acl.enabled: false` because openpanel and postiz
-are third-party apps whose Redis client is not configurable beyond `REDIS_URL`.
+The queue instance runs with `acl.enabled: false` because openpanel is a
+third-party app whose Redis client is not configurable beyond `REDIS_URL`.
 
 ## Noisy neighbours
 
