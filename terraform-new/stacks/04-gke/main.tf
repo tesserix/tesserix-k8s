@@ -251,8 +251,7 @@ resource "google_container_node_pool" "pools" {
   }
 
   lifecycle {
-    # Temporary retirement of the drained optimized-v2 pool only.
-    prevent_destroy = false
+    prevent_destroy = true
     # Node rollouts belong to the gated upgrade workflow, separately from the
     # control plane. Preserve GKE's version after automatic or manual upgrades.
     ignore_changes = [initial_node_count, version]
