@@ -354,8 +354,9 @@ def test_scanner_is_private_bounded_nonroot_and_definition_storage_is_disposable
     ]
     container = pod["containers"][0]
     assert "@sha256:" in container["image"]
-    assert container["image"].startswith(
-        "asia-south1-docker.pkg.dev/tesseracthub-480811/ghcr-remote/tesserix/third-party/clamav:"
+    assert container["image"] == (
+        "asia-south1-docker.pkg.dev/tesseracthub-480811/docker-remote/clamav/clamav:"
+        "1.5.4_base@sha256:a01a78acf14e356f9d95c0eeb640ac9fa48a98a59933dea877f5a4d01573a0eb"
     )
     manifest = yaml.safe_load((ROOT / "image-mirror/images.yaml").read_text())
     mirror = next(entry for entry in manifest["images"] if entry["name"] == "clamav")
