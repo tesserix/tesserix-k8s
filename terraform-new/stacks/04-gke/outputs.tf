@@ -70,13 +70,13 @@ output "workload_identity_pool" {
 
 output "node_pool_names" {
   description = "List of node pool names"
-  value       = [for pool in google_container_node_pool.pools : pool.name]
+  value       = [for pool in local.managed_worker_pools : pool.name]
 }
 
 output "node_pools" {
   description = "Map of node pool details"
   value = {
-    for k, pool in google_container_node_pool.pools : k => {
+    for k, pool in local.managed_worker_pools : k => {
       name           = pool.name
       node_count     = pool.node_count
       version        = pool.version
@@ -135,8 +135,7 @@ output "spot_instances_config" {
     mode                = var.use_spot_instances == true ? "SPOT (cost-optimized)" : var.use_spot_instances == false ? "ON-DEMAND (reliability)" : "PER-POOL (mixed)"
     estimated_savings   = var.use_spot_instances == true ? "~70% vs on-demand pricing" : "N/A"
     node_pools_using_spot = [
-      for k, pool in google_container_node_pool.pools : pool.name
-      if var.use_spot_instances == true || (var.use_spot_instances == null && try(var.node_pools[index(var.node_pools.*.name, k)].spot, false))
+      for pool in local.managed_worker_pools : pool.name if pool.node_config[0].spot
     ]
   }
 }
