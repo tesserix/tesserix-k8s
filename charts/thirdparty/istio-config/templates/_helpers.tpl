@@ -26,3 +26,14 @@ app.kubernetes.io/name: {{ include "istio-config.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
+
+{{/* Keep retired namespace configuration available without emitting resources there. */}}
+{{- define "istio-config.activeAppNamespaces" -}}
+{{- $active := dict -}}
+{{- range $key, $namespace := .Values.appNamespaces -}}
+{{- if not (has $namespace $.Values.retiredNamespaces) -}}
+{{- $_ := set $active $key $namespace -}}
+{{- end -}}
+{{- end -}}
+{{- toJson $active -}}
+{{- end -}}

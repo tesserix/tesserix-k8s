@@ -48,6 +48,7 @@ def test_shared_mesh_does_not_recreate_retired_namespaces():
                 if r["metadata"].get("namespace") in RETIRED
                 or r["kind"] == "Namespace" and r["metadata"]["name"] in RETIRED]
     assert any(r["kind"] == "Namespace" and r["metadata"]["name"] == "tesserix" for r in resources)
+    assert all(r["metadata"].get("namespace") for r in resources if r["kind"] != "Namespace")
 
 
 def test_namespace_protection_does_not_recreate_retired_namespaces():
