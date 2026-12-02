@@ -17,17 +17,19 @@ variables {
   project_id            = "test-project"
   region                = "asia-south1"
   control_plane_version = "1.37.2-gke.1042000"
+  node_pools            = [{ name = "optimized-spot", machine_type = "e2-standard-8", spot = true, min_count = null, max_count = null, total_min_count = 3, total_max_count = 6, labels = { workload = "infrastructure" } }]
 }
 
-run "add_spot_capacity_without_replacing_serving_pools" {
+run "single_spot_pool_after_retirement" {
   command = plan
 
   assert {
     condition = (
-      google_container_node_pool.optimized_spot.node_config[0].spot &&
-      google_container_node_pool.optimized_spot.autoscaling[0].total_min_node_count == 3 &&
-      google_container_node_pool.optimized_spot.autoscaling[0].total_max_node_count == 6 &&
-      google_container_node_pool.optimized_spot.node_config[0].labels["workload"] == "infrastructure"
+      length(google_container_node_pool.pools) == 1 &&
+      google_container_node_pool.pools["optimized-spot"].node_config[0].spot &&
+      google_container_node_pool.pools["optimized-spot"].autoscaling[0].total_min_node_count == 3 &&
+      google_container_node_pool.pools["optimized-spot"].autoscaling[0].total_max_node_count == 6 &&
+      google_container_node_pool.pools["optimized-spot"].node_config[0].labels["workload"] == "infrastructure"
     )
     error_message = "Spot migration capacity must support existing workloads with regional 3–6 limits."
   }

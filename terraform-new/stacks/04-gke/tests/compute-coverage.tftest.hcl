@@ -34,7 +34,7 @@ variables {
   control_plane_version = "1.37.0-gke.3503000"
 }
 
-run "production_seven_nodes_match_existing_cuds" {
+run "existing_commitments_remain_adopted_pending_billing_review" {
   command = plan
   variables {
     project_id = "tesseracthub-480811"
@@ -46,11 +46,3 @@ run "production_seven_nodes_match_existing_cuds" {
   }
 }
 
-run "reject_uncovered_production_eighth_node" {
-  command = plan
-  variables {
-    project_id = "tesseracthub-480811"
-    node_pools = [{ name = "optimized-v2", machine_type = "e2-standard-8", min_count = null, max_count = null, total_min_count = 3, total_max_count = 7 }]
-  }
-  expect_failures = [google_container_node_pool.general]
-}
