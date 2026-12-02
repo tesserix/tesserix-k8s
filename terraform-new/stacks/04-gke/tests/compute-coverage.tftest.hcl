@@ -34,7 +34,7 @@ variables {
   control_plane_version = "1.37.0-gke.3503000"
 }
 
-run "existing_commitments_remain_adopted_pending_billing_review" {
+run "existing_commitment_inventory_matches_billing_review" {
   command = plan
   variables {
     project_id = "tesseracthub-480811"
@@ -45,4 +45,3 @@ run "existing_commitments_remain_adopted_pending_billing_review" {
     error_message = "Existing purchases must represent 56 vCPU and 224 GiB, not new commitments."
   }
 }
-

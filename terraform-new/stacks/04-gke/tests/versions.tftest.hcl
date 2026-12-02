@@ -187,4 +187,3 @@ run "reject_upgrade_without_progress_budget" {
   }
   expect_failures = [var.node_pool_upgrade_settings_overrides]
 }
-
