@@ -340,6 +340,8 @@ def test_production_activation_uses_the_dedicated_worker_identity():
     settings = api["spec"]["source"]["helm"].get("valuesObject", {})
     assert settings.get("documents", {}).get("enabled") is True
     assert isinstance(settings["documents"]["acceptUploads"], bool)
+    defaults = yaml.safe_load((ROOT / "charts/apps/helivanta-api/values.yaml").read_text())
+    assert settings["documents"]["scanner"]["image"] == defaults["documents"]["scanner"]["image"]
     postgres = yaml.safe_load((applications / "helivanta-postgres.yaml").read_text())
     settings = postgres["spec"]["source"]["helm"]["valuesObject"]
     assert settings["instances"] == 2
