@@ -1,0 +1,21 @@
+# Incoming-webhook URL for operator notices from mark8ly-platform-api
+# (new signup, store deleted). Same webhook Alertmanager uses for
+# #mark8ly-supports; the URL is a credential, so it stays in OpenBao.
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+  name: mark8ly-slack-notices
+  namespace: mark8ly
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: openbao-mark8ly-production
+    kind: SecretStore
+  target:
+    name: mark8ly-slack-notices
+    creationPolicy: Owner
+  data:
+    - secretKey: SLACK_WEBHOOK_URL
+      remoteRef:
+        key: mark8ly/app/mark8ly-supports-slack-webhook
+        property: value

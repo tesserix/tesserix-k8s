@@ -1,12 +1,16 @@
 host: rocketchat.tesserix.app
 image: registry.rocket.chat/rocketchat/rocket.chat:8.9.0@sha256:295f7b2c38fc3542024dc404f887eb2e13276b66e5854d31d86bcd069f6ce6dc
-replicas: 1
+# Parked 2026-12-03 (docs/cost-consolidation-plan-2026-12-03.md, Step 2):
+# app, MongoDB and the membership job at zero; the PVCs (Retain) keep the
+# data. Restore: replicas 1, mongodb.replicas 3, membership.enabled true.
+replicas: 0
 membership:
-  enabled: true
+  enabled: false
 resources:
   requests: {memory: 2Gi}
   limits: {memory: 4Gi}
 mongodb:
+  replicas: 0
   image: mongo:8.0.34@sha256:4a4ab5d4834207389e0d7270fac988e21ffedccecba77991a552f755df229907
   storage: 20Gi
   storageClass: economy-rwo-retain
