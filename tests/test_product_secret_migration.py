@@ -71,7 +71,6 @@ def test_rejects_unknown_product_and_duplicate_sources():
     [
         "mark8ly",
         "mark8ly-uat",
-        "postiz",
         "dwellm8",
         "support-platform",
         "planning-poker",

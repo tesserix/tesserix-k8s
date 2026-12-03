@@ -143,7 +143,6 @@ sidecarNamespaces:
 # them in appNamespaces above would generate a second, conflicting set.
 globalIngressExtraNamespaces:
   - document-intelligence # OCR services use isolated policies and global CNPG
-  - postiz # BullMQ on global-valkey-queue; ambient HBONE (15008) must reach the waypoint
   - onboarding
   - evals-operator # EvalOnboarding controller registers datasets in evals_db as role grader
 
@@ -171,7 +170,6 @@ infrastructureNamespaces:
   logging: logging                   # Logging stack (Elasticsearch, Kibana, Fluent Bit)
   openpanel: openpanel               # Web analytics (OpenPanel)
   analyticsOperator: analytics-operator # OpenPanel project onboarding control plane
-  postiz: postiz                     # Social scheduling — BullMQ on global-valkey-queue
   dbBackup: db-backup-and-restore    # Database backup/restore jobs
 
 # Shared vector store (Qdrant). Every app namespace gets egress to it on
@@ -400,7 +398,7 @@ sidecarInjection:
     # every plaintext inbound connection. Prometheus had no mesh identity, so
     # its scrapes were refused by `istio-system/istio_converted_static_strict`
     # at TEN ambient namespaces at once — temporal-system, homechef, global,
-    # agentgateway-system, mark8ly, planning-poker, ai-database, devai, postiz
+    # agentgateway-system, mark8ly, planning-poker, ai-database, devai
     # and kora were ALL unscrapeable, and mark8ly ran 32h with no metrics
     # before anybody noticed (tesserix-k8s#1018).
     #
