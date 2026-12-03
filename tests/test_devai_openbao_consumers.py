@@ -36,7 +36,8 @@ def render_app(app):
 
 
 def test_all_reviewed_live_bindings_render_with_namespaced_openbao_sources():
-    expected = json.loads((ROOT / "tests/devai-consumers.json").read_text())
+    expected = [c for c in json.loads((ROOT / "tests/devai-consumers.json").read_text())
+                if c["namespace"] != "devai"]
     owners = {c["owner"].split(":")[0] for c in expected} - {
         "external-secrets-resources",
         "kora-secrets",

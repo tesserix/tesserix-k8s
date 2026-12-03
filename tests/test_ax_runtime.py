@@ -109,3 +109,13 @@ def test_sandbox_agents_cannot_preempt_existing_workloads():
 def test_argo_uses_live_server_schema_for_gke_certificate_fields():
     app = yaml.safe_load((ROOT / 'argocd/prod/infrastructure/ax.yaml').read_text())
     assert app['metadata']['annotations']['argocd.argoproj.io/compare-options'] == 'ServerSideDiff=true'
+
+
+def test_sandbox_workers_follow_infrastructure_across_pool_migration():
+    resources = list(objects())
+    worker = next(o for o in resources if o['kind'] == 'WorkerPool')
+    assert worker['spec']['template']['nodeSelector'] == {'workload': 'infrastructure'}
+    assert worker['spec']['sandboxClass'] == 'gvisor'
+    for obj in resources:
+        if obj['kind'] == 'DaemonSet':
+            assert obj['spec']['template']['spec']['nodeSelector'] == {'workload': 'infrastructure'}

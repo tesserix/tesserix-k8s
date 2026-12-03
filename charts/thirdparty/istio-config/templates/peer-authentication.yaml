@@ -26,7 +26,7 @@ spec:
 # PERMISSIVE mode allows both plaintext and mTLS traffic
 # This is needed because istio-ingressgateway connects to services without mTLS client certs
 # =============================================================================
-{{- range $key, $ns := .Values.appNamespaces }}
+{{- range $key, $ns := (include "istio-config.activeAppNamespaces" . | fromJson) }}
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
@@ -46,7 +46,7 @@ spec:
 # for health checks. In ambient mode, the ztunnel intercepts this traffic.
 # DISABLE mTLS on port 8000 for CNPG pods so the operator can communicate.
 # =============================================================================
-{{- range $key, $ns := .Values.appNamespaces }}
+{{- range $key, $ns := (include "istio-config.activeAppNamespaces" . | fromJson) }}
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication

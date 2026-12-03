@@ -82,6 +82,7 @@ spec:
 # AI stock analysis platform
 # =============================================================================
 ---
+{{- if not (has .Values.appNamespaces.stockpilot .Values.retiredNamespaces) }}
 apiVersion: networking.istio.io/v1
 kind: DestinationRule
 metadata:
@@ -102,8 +103,10 @@ spec:
         http2MaxRequests: 1000
         maxRequestsPerConnection: 10
         maxRetries: 3
+{{- end }}
 
 ---
+{{- if not (has .Values.appNamespaces.stockpilot .Values.retiredNamespaces) }}
 # StockPilot -> NATS: DISABLE mTLS (NATS has mTLS disabled via PeerAuthentication)
 apiVersion: networking.istio.io/v1
 kind: DestinationRule
@@ -126,6 +129,8 @@ spec:
 # Scrapper Namespace DestinationRules
 # Social media scrapper platform
 # =============================================================================
+{{- end }}
+
 ---
 apiVersion: networking.istio.io/v1
 kind: DestinationRule
@@ -194,7 +199,7 @@ spec:
 # Allow app namespaces to communicate with global services
 # =============================================================================
 {{- $globalNs := .Values.appNamespaces.global }}
-{{- range $key, $ns := .Values.appNamespaces }}
+{{- range $key, $ns := (include "istio-config.activeAppNamespaces" . | fromJson) }}
 {{- if ne $ns $globalNs }}
 ---
 # {{ $ns }} -> global namespace communication
@@ -252,7 +257,7 @@ spec:
 # DISABLE mTLS for CNPG postgres services — apps use native PostgreSQL SSL
 # (sslmode=require) and the ztunnel/sidecar mTLS causes double-TLS failures
 # =============================================================================
-{{- range $key, $ns := .Values.appNamespaces }}
+{{- range $key, $ns := (include "istio-config.activeAppNamespaces" . | fromJson) }}
 ---
 apiVersion: networking.istio.io/v1
 kind: DestinationRule
@@ -293,7 +298,7 @@ spec:
 # App Namespace to Database DestinationRules
 # CRITICAL: Apps need DestinationRules in their OWN namespace to access databases
 # =============================================================================
-{{- range $key, $ns := .Values.appNamespaces }}
+{{- range $key, $ns := (include "istio-config.activeAppNamespaces" . | fromJson) }}
 {{- $dbNs := index $.Values.databaseNamespaces $key }}
 {{- if $dbNs }}
 ---
@@ -530,7 +535,7 @@ spec:
 # Cross-Namespace Communication Rules for Infrastructure
 # Allow app namespaces to communicate with infrastructure services
 # =============================================================================
-{{- range $key, $ns := .Values.appNamespaces }}
+{{- range $key, $ns := (include "istio-config.activeAppNamespaces" . | fromJson) }}
 ---
 # {{ $ns }} -> translation namespace
 apiVersion: networking.istio.io/v1

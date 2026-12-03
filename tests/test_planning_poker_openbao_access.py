@@ -9,17 +9,11 @@ from test_homechef_openbao_access import render, resource
 ROOT = Path(__file__).parents[1]
 
 
-def test_planning_poker_access_is_scoped_and_registered():
+def test_retained_planning_poker_access_is_scoped():
     config = resource(
         render("charts/thirdparty/openbao"), "ConfigMap", "openbao-bootstrap"
     )["data"]
-    docs = list(
-        yaml.safe_load_all(
-            subprocess.check_output(
-                ["kubectl", "kustomize", str(ROOT / "external-secrets/prod")], text=True
-            )
-        )
-    )
+    docs = list(yaml.safe_load_all((ROOT / "external-secrets/prod/planning-poker-openbao-readers.yaml").read_text()))
     for ns, role, sa in [
         (
             "planning-poker",
