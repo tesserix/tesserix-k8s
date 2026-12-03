@@ -68,7 +68,11 @@ resources:
     memory: 512Mi
 
 weather:
-  enabled: true
+  # Off since 2026-12-03 (docs/cost-consolidation-plan-2026-12-03.md): two
+  # pods reserved 2 CPU / 16Gi to serve ~8 requests in 60 days. The manager
+  # derives its self-hosted flag from this and falls back to the Google
+  # Weather API (10k free calls/month). Re-enable to restore Open-Meteo.
+  enabled: false
   repository: asia-south1-docker.pkg.dev/tesseracthub-480811/ghcr-remote/tesserix/roamie-weather
   # Set only after the source-built image passes its real-forecast CI check.
   digest: "sha256:94a6d1afeadabd9308d245b67f13e95e1f383591ff7f4e47475f7306fe969d27"

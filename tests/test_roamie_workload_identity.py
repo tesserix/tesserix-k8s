@@ -120,8 +120,10 @@ def test_mcp_schema_contract_is_explicit_and_not_a_credential():
 
 def test_validation_workloads_start_but_the_manager_denies_user_traffic():
     docs = render("roamie-ai", "enabled=true", "validationOnly=true")
+    # Self-hosted weather is off by default; tests/test_roamie_weather.py
+    # renders it explicitly in both states.
     assert {d["metadata"]["name"] for d in docs if d["kind"] == "Deployment"} == {
-        "roamie-trip-manager", "roamie-agents", "roamie-travel-mcp", "roamie-weather",
+        "roamie-trip-manager", "roamie-agents", "roamie-travel-mcp",
     }
     manager = next(
         d
