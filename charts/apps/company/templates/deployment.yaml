@@ -86,6 +86,13 @@ spec:
             - name: OPENPANEL_SCRIPT_URL
               value: {{ .Values.openpanel.scriptUrl | quote }}
             {{- end }}
+            {{- if .Values.posthog.enabled }}
+            # Public browser key; served to the client by /api/analytics-config.
+            - name: POSTHOG_KEY
+              value: {{ .Values.posthog.key | quote }}
+            - name: POSTHOG_HOST
+              value: {{ .Values.posthog.host | quote }}
+            {{- end }}
             {{- range $key, $value := .Values.env }}
             - name: {{ $key }}
               value: {{ $value | quote }}

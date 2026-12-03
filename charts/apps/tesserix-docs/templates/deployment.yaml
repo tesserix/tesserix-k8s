@@ -46,6 +46,13 @@ spec:
             - name: OPENPANEL_API_URL
               value: {{ .Values.openpanel.apiUrl | quote }}
             {{- end }}
+            {{- if .Values.posthog.enabled }}
+            # Public browser key; served to the client by /api/analytics-config.
+            - name: POSTHOG_KEY
+              value: {{ .Values.posthog.key | quote }}
+            - name: POSTHOG_HOST
+              value: {{ .Values.posthog.host | quote }}
+            {{- end }}
           resources: {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
