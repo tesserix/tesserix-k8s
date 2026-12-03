@@ -1,6 +1,7 @@
 # Rocket.Chat with restricted Zitadel access
 
-Status: prepared; live rollout and user login acceptance pending.
+Status: superseded 2026-12-03. Rocket.Chat was decommissioned (cost plan Step 2);
+mark8ly operator notices moved to Slack (#mark8ly-supports). Kept for history.
 
 Deploy Rocket.Chat 8.9.0 at https://rocketchat.tesserix.app in namespace `rocketchat`.
 Upstream GitHub releases and the release-info endpoint identified 8.9.0 as the

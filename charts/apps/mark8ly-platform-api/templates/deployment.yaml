@@ -65,19 +65,6 @@ spec:
           env:
             - name: ENV
               value: "prod"
-            - name: ROCKETCHAT_ONBOARDING_ENABLED
-              value: {{ .Values.rocketChat.onboardingEnabled | quote }}
-            {{- if .Values.rocketChat.onboardingEnabled }}
-            - name: ROCKETCHAT_URL
-              value: {{ .Values.rocketChat.url | quote }}
-            {{- range $key := list "ROCKETCHAT_USER_ID" "ROCKETCHAT_AUTH_TOKEN" "ROCKETCHAT_ONBOARDING_ROOM_ID" }}
-            - name: {{ $key }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $.Values.rocketChat.secretName }}
-                  key: {{ $key }}
-            {{- end }}
-            {{- end }}
             - name: SLACK_NOTICES_ENABLED
               value: {{ .Values.slackNotices.enabled | quote }}
             {{- if .Values.slackNotices.enabled }}
