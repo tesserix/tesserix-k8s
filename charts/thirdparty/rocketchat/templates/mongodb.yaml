@@ -21,7 +21,7 @@ kind: StatefulSet
 metadata:
   name: rocketchat-mongodb
 spec:
-  replicas: 3
+  replicas: {{ .Values.mongodb.replicas }}
   serviceName: rocketchat-mongodb
   podManagementPolicy: Parallel
   persistentVolumeClaimRetentionPolicy: {whenDeleted: Retain, whenScaled: Retain}
@@ -130,6 +130,7 @@ spec:
         resources:
           requests: {storage: {{ .Values.mongodb.storage }}}
 ---
+{{- if gt (int .Values.mongodb.replicas) 0 }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -137,3 +138,5 @@ metadata:
 spec:
   minAvailable: 2
   selector: {matchLabels: {app: rocketchat-mongodb}}
+
+{{- end }}

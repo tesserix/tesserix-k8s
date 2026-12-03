@@ -6,7 +6,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def render():
+# Values that un-park Rocket.Chat; the running-state contracts below use them.
+RUNNING = ["replicas=1", "mongodb.replicas=3", "membership.enabled=true"]
+
+
+def render(*sets):
+    if not sets:
+        sets = tuple(RUNNING)
+    extra = [a for s in sets for a in ("--set", s)]
     result = subprocess.run(
         [
             "helm",
@@ -15,12 +22,27 @@ def render():
             str(ROOT / "charts/thirdparty/rocketchat"),
             "--namespace",
             "rocketchat",
+            *extra,
         ],
         capture_output=True,
         text=True,
         check=True,
     )
     return [doc for doc in yaml.safe_load_all(result.stdout) if doc]
+
+
+def test_default_values_keep_rocketchat_parked_with_data_retained():
+    docs = render("parked=true")  # any no-op set: render the chart defaults
+    app = next(d for d in docs if d["kind"] == "Deployment")
+    db = next(d for d in docs if d["kind"] == "StatefulSet")
+    assert app["spec"]["replicas"] == 0
+    assert db["spec"]["replicas"] == 0
+    assert db["spec"]["persistentVolumeClaimRetentionPolicy"]["whenScaled"] == "Retain"
+    assert not any(d["kind"] == "CronJob" for d in docs)
+    assert not any(
+        d["kind"] == "PodDisruptionBudget" and d["metadata"]["name"].startswith("rocketchat-mongodb")
+        for d in docs
+    )
 
 
 def test_only_named_members_can_provision_through_zitadel():
