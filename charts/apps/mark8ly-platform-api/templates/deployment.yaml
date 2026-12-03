@@ -78,6 +78,15 @@ spec:
                   key: {{ $key }}
             {{- end }}
             {{- end }}
+            - name: SLACK_NOTICES_ENABLED
+              value: {{ .Values.slackNotices.enabled | quote }}
+            {{- if .Values.slackNotices.enabled }}
+            - name: SLACK_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.slackNotices.secretName }}
+                  key: SLACK_WEBHOOK_URL
+            {{- end }}
             - name: HTTP_PORT
               value: {{ .Values.service.port | quote }}
 {{ include "mark8ly-platform-api.dbEnv" . | indent 12 }}
