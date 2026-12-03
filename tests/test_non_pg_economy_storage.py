@@ -110,47 +110,6 @@ def test_product_nats_migration_stops_and_retains_without_affecting_normal_mode(
     ) == ("Force=true,Replace=true" if phase == "reconcile" else None)
 
 
-@pytest.mark.parametrize("phase", ["", "quiesce", "copy"])
-def test_openpanel_migration_stops_database_writers_and_clients(phase):
-    docs = render(
-        "charts/thirdparty/openpanel",
-        "values-prod.yaml",
-        overrides=(f"storageMigrationPhase={phase}",),
-    )
-    workloads = {
-        d["metadata"]["name"].rsplit("-", 1)[-1]: d
-        for d in docs
-        if d["kind"] == "Deployment"
-    }
-    for component in [
-        "api",
-        "worker",
-        "dashboard",
-        "postgresql",
-        "clickhouse",
-        "redis",
-    ]:
-        assert workloads[component]["spec"]["replicas"] == (0 if phase else 1)
-
-
-def test_openpanel_static_claims_preserve_verified_postgres_and_redis_bindings():
-    docs = render(
-        "charts/thirdparty/openpanel",
-        "values-prod.yaml",
-        overrides=(
-            "postgresql.persistence.volumeName=postgres-verified",
-            "redis.persistence.volumeName=redis-verified",
-        ),
-    )
-    claims = {
-        d["metadata"]["name"].rsplit("-", 1)[-1]: d
-        for d in docs
-        if d["kind"] == "PersistentVolumeClaim"
-    }
-    assert claims["postgresql"]["spec"]["volumeName"] == "postgres-verified"
-    assert claims["redis"]["spec"]["volumeName"] == "redis-verified"
-
-
 def test_new_product_nats_file_store_defaults_to_standard_disks():
     docs = render("charts/apps/nats")
     sts = next(d for d in docs if d["kind"] == "StatefulSet")
@@ -159,11 +118,3 @@ def test_new_product_nats_file_store_defaults_to_standard_disks():
         == "economy-rwo-retain"
     )
 
-
-def test_openpanel_production_stores_use_standard_explicit_bindings():
-    docs = render("charts/thirdparty/openpanel", "values-prod.yaml")
-    claims = [d for d in docs if d["kind"] == "PersistentVolumeClaim"]
-    assert len(claims) == 3
-    for claim in claims:
-        assert claim["spec"]["storageClassName"] == "economy-rwo-retain"
-        assert claim["spec"]["volumeName"].startswith("pvc-")

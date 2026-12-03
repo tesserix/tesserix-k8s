@@ -1170,44 +1170,6 @@ spec:
               kubernetes.io/metadata.name: {{ .Values.infrastructureNamespaces.growthbook }}
 
 # =============================================================================
-# OpenPanel Namespace Policies
-# Allow from istio-ingress (dashboard + API access) and internal traffic
-# =============================================================================
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-ingress-to-openpanel
-  namespace: {{ .Values.infrastructureNamespaces.openpanel }}
-  labels:
-    {{- include "istio-config.labels" . | nindent 4 }}
-spec:
-  podSelector: {}
-  policyTypes:
-    - Ingress
-  ingress:
-    # Allow from istio-ingress (dashboard + API)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-ingress
-    # Allow monitoring
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-    # Allow internal (postgresql, clickhouse within namespace)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.infrastructureNamespaces.openpanel }}
-    # Allow the analytics onboarding control plane
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.infrastructureNamespaces.analyticsOperator }}
-
-# =============================================================================
 # Photon Namespace Policies
 # Allow from marketplace (location-service)
 # =============================================================================

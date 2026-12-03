@@ -58,17 +58,11 @@ subdomains:
   typesense: dev-search
   # Logging Stack (Kibana)
   kibana: kibana-dev
-  # Web Analytics (OpenPanel)
-  analytics: dev-analytics
 
 
 # Kibana host override - when set, overrides subdomains.kibana + domain
 # Used in prod where Kibana uses tesserix.app instead of mark8ly.com
 kibanaHost: ""
-
-# Analytics host override - when set, overrides subdomains.analytics + domain
-# Used in prod where OpenPanel uses tesserix.app instead of mark8ly.com
-analyticsHost: ""
 
 # =============================================================================
 # Feature Flags - Enable/Disable Istio Features
@@ -168,8 +162,6 @@ infrastructureNamespaces:
   typesense: typesense               # Search engine
   nats: nats                         # Messaging
   logging: logging                   # Logging stack (Elasticsearch, Kibana, Fluent Bit)
-  openpanel: openpanel               # Web analytics (OpenPanel)
-  analyticsOperator: analytics-operator # OpenPanel project onboarding control plane
   dbBackup: db-backup-and-restore    # Database backup/restore jobs
 
 # Shared vector store (Qdrant). Every app namespace gets egress to it on
@@ -363,7 +355,6 @@ sidecarInjection:
     # Infrastructure namespaces
     - translation
     - growthbook
-    - openpanel
     # - photon  # DISABLED: High network cost for planet data download
     # - nats           # DISABLED: NATS handles its own TLS and doesn't need Istio sidecar
     - typesense
@@ -401,7 +392,6 @@ sidecarInjection:
     # - fanzone   # DECOMMISSIONED 2026-07-23
     - homechef
     - growthbook
-    - openpanel
     - db-backup-and-restore
     - monitoring
     - devai
@@ -417,7 +407,6 @@ sidecarInjection:
     tesserix: application
     homechef: application
     growthbook: infrastructure
-    openpanel: infrastructure
     translation: infrastructure
     typesense: infrastructure
     nats: messaging
@@ -496,7 +485,6 @@ cors:
     - "https://dev-growthbook.tesserix.app"
     - "https://dev-api-docs.tesserix.app"
     - "https://dev-search.tesserix.app"
-    - "https://dev-analytics.tesserix.app"
   allowMethods:
     - GET
     - POST

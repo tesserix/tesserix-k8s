@@ -466,38 +466,6 @@ spec:
       maxEjectionPercent: {{ .Values.circuitBreaker.maxEjectionPercent }}
     {{- end }}
 
----
-# OpenPanel - web analytics
-# NOTE: h2UpgradePolicy is DO_NOT_UPGRADE because OpenPanel only supports HTTP/1.1
-apiVersion: networking.istio.io/v1
-kind: DestinationRule
-metadata:
-  name: openpanel-dr
-  namespace: {{ .Values.infrastructureNamespaces.openpanel }}
-  labels:
-    {{- include "istio-config.labels" . | nindent 4 }}
-spec:
-  host: "*.{{ .Values.infrastructureNamespaces.openpanel }}.svc.cluster.local"
-  trafficPolicy:
-    tls:
-      mode: {{ if eq .Values.mtls.mode "STRICT" }}ISTIO_MUTUAL{{ else }}DISABLE{{ end }}
-    connectionPool:
-      tcp:
-        maxConnections: 50
-        connectTimeout: 30s
-      http:
-        h2UpgradePolicy: DO_NOT_UPGRADE
-        http1MaxPendingRequests: 50
-        http2MaxRequests: 500
-        maxRetries: 3
-    {{- if .Values.circuitBreaker.enabled }}
-    outlierDetection:
-      consecutive5xxErrors: {{ .Values.circuitBreaker.consecutive5xxErrors }}
-      interval: {{ .Values.circuitBreaker.interval }}
-      baseEjectionTime: {{ .Values.circuitBreaker.baseEjectionTime }}
-      maxEjectionPercent: {{ .Values.circuitBreaker.maxEjectionPercent }}
-    {{- end }}
-
 {{- if .Values.infrastructureNamespaces.photon }}
 ---
 # Photon - geocoding service
@@ -587,31 +555,6 @@ spec:
         http1MaxPendingRequests: 20
         http2MaxRequests: 100
 
----
-# {{ $ns }} -> openpanel namespace
-# NOTE: h2UpgradePolicy is DO_NOT_UPGRADE because OpenPanel only supports HTTP/1.1
-apiVersion: networking.istio.io/v1
-kind: DestinationRule
-metadata:
-  name: {{ $ns }}-to-openpanel-dr
-  namespace: {{ $ns }}
-  labels:
-    {{- include "istio-config.labels" $ | nindent 4 }}
-spec:
-  host: "*.{{ $.Values.infrastructureNamespaces.openpanel }}.svc.cluster.local"
-  exportTo:
-    - "."
-  trafficPolicy:
-    tls:
-      mode: {{ if eq $.Values.mtls.mode "STRICT" }}ISTIO_MUTUAL{{ else }}DISABLE{{ end }}
-    connectionPool:
-      tcp:
-        maxConnections: 20
-        connectTimeout: 30s
-      http:
-        h2UpgradePolicy: DO_NOT_UPGRADE
-        http1MaxPendingRequests: 20
-        http2MaxRequests: 100
 {{- end }}
 
 {{- end }}
