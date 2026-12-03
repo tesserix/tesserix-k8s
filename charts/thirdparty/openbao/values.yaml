@@ -294,31 +294,6 @@ bootstrap:
     - name: helivanta-onboarding-email-reader
       hcl: |
         path "kv/data/helivanta/prod/app/helivanta-onboarding-resend-api-key" { capabilities = ["read"] }
-    - name: seed-rocketchat-production
-      hcl: |
-        path "kv/data/rocketchat/prod/app/rocketchat-mongodb-uri" { capabilities = ["create", "read", "update"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-mongodb-root-password" { capabilities = ["create", "read", "update"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-mongodb-password" { capabilities = ["create", "read", "update"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-mongodb-keyfile" { capabilities = ["create", "read", "update"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-zitadel-client-id" { capabilities = ["create", "read", "update"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-zitadel-client-secret" { capabilities = ["create", "read", "update"] }
-    - name: read-rocketchat-production
-      hcl: |
-        path "kv/data/rocketchat/prod/app/rocketchat-mongodb-uri" { capabilities = ["read"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-mongodb-root-password" { capabilities = ["read"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-mongodb-password" { capabilities = ["read"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-mongodb-keyfile" { capabilities = ["read"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-zitadel-client-id" { capabilities = ["read"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-zitadel-client-secret" { capabilities = ["read"] }
-    - name: read-rocketchat-membership-production
-      hcl: |
-        path "kv/data/rocketchat/prod/app/rocketchat-membership-auth-token" { capabilities = ["read"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-membership-user-id" { capabilities = ["read"] }
-    - name: seed-rocketchat-membership-production
-      hcl: |
-        path "kv/data/rocketchat/prod/app/rocketchat-membership-auth-token" { capabilities = ["create", "read", "update"] }
-        path "kv/data/rocketchat/prod/app/rocketchat-membership-user-id" { capabilities = ["create", "read", "update"] }
-        path "auth/token/revoke-self" { capabilities = ["update"] }
     - name: seed-civiclens-ai-production
       hcl: |
         path "kv/data/civiclens/prod/app/civiclens-ai-gateway-key" { capabilities = ["read", "create", "update"] }
@@ -419,7 +394,6 @@ bootstrap:
         path "kv/data/planning-poker/app/planning-poker-token-secret" { capabilities = ["read"] }
     - name: read-support-platform-support-platform-production
       hcl: |
-        path "kv/data/support-platform/app/support-platform-mark8ly-rocketchat" { capabilities = ["read"] }
         path "kv/data/support-platform/app/support-platform-hf-token" { capabilities = ["read"] }
         path "kv/data/support-platform/app/support-platform-otto-session-secret" { capabilities = ["read"] }
         path "kv/data/support-platform/app/support-platform-platform-mcp-key" { capabilities = ["read"] }
@@ -444,7 +418,6 @@ bootstrap:
         path "kv/data/mark8ly/app/mark8ly-mcp-key" { capabilities = ["read"] }
     - name: read-mark8ly-mark8ly-production
       hcl: |
-        path "kv/data/mark8ly/app/mark8ly-rocketchat-onboarding" { capabilities = ["read"] }
         path "kv/data/mark8ly/app/mark8ly-supports-slack-webhook" { capabilities = ["read"] }
         path "kv/data/mark8ly/app/mark8ly-audit-ingest-secret" { capabilities = ["read"] }
         path "kv/data/mark8ly/app/mark8ly-break-glass-ip-hmac-key" { capabilities = ["read"] }
@@ -1073,26 +1046,6 @@ bootstrap:
       audience: vault
       ttl: 5m
       maxTTL: 5m
-    - name: seed-rocketchat-production
-      serviceAccounts: [openbao-bootstrap]
-      namespaces: [openbao]
-      policies: [seed-rocketchat-production]
-      ttl: 15m
-    - name: read-rocketchat-production
-      serviceAccounts: [rocketchat-production-reader]
-      namespaces: [rocketchat]
-      policies: [read-rocketchat-production]
-      ttl: 15m
-    - name: read-rocketchat-membership-production
-      serviceAccounts: [rocketchat-membership-reader]
-      namespaces: [rocketchat]
-      policies: [read-rocketchat-membership-production]
-      ttl: 15m
-    - name: seed-rocketchat-membership-production
-      serviceAccounts: [openbao-bootstrap]
-      namespaces: [openbao]
-      policies: [seed-rocketchat-membership-production]
-      ttl: 15m
     - name: seed-civiclens-ai-production
       serviceAccounts: ["civiclens-ai-secret-seed"]
       namespaces: ["agentgateway-system"]
