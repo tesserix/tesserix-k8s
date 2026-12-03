@@ -38,23 +38,26 @@ walStorageSize: 20Gi
 # sizes primary + standby identically so either can serve writes after
 # an auto-failover (liveness-probe-driven, see primaryUpdateStrategy).
 #
-# Raised to 8Gi: max_connections goes 100→400 below, and per-backend
-# memory plus a 2GB shared_buffers does not fit in 4Gi.
+# Right-sized to 2Gi on 2026-12-03 (docs/cost-consolidation-plan-2026-12-03.md):
+# the database held 60 MB and each instance used 127–180 MiB against the
+# previous 8Gi. Worst case below is ~150 backends x ~8 MB + 512MB
+# shared_buffers ≈ 1.7 GB. Raise memory, maxConnections and the pooler
+# together if load grows.
 resources:
   requests:
-    memory: 8Gi
+    memory: 2Gi
   limits:
-    memory: 8Gi
+    memory: 2Gi
 
 # Server-side tuning. maxConnections must stay above the pooler's worst
 # case (see pooler below) with headroom for superuser, replication and
 # migration sessions.
 postgresql:
-  maxConnections: "400"
-  sharedBuffers: "2GB"
-  effectiveCacheSize: "6GB"
+  maxConnections: "150"
+  sharedBuffers: "512MB"
+  effectiveCacheSize: "1536MB"
   # Deliberately modest — work_mem is per sort/hash node, not per
-  # connection, so a large value times 400 sessions is an OOM risk.
+  # connection, so a large value times 150 sessions is an OOM risk.
   workMem: "16MB"
 
 # Databases to create at bootstrap. CNPG's initdb stanza only seeds one
@@ -90,20 +93,20 @@ monitoring:
 # pooler pod, so the server-side worst case is:
 #
 #   instances x (default_pool_size + reserve_pool_size) x pairs
-#   3 x (25 + 5) x 3 = 270  server connections
+#   2 x (15 + 5) x 3 = 120  server connections
 #
-# against max_connections=400, leaving ~130 for superuser, replication
+# against max_connections=150, leaving 30 for superuser, replication
 # and migration sessions. Raising instances or defaultPoolSize without
 # raising maxConnections will exhaust the server and refuse logins.
 #
-# Client side: 3 x 2500 = 7500 slots, far above the 1000-user target.
-# One pooler pod was also a single point of failure in front of an HA
-# database, which defeated the point of the standby.
+# Client side: 2 x 2500 = 5000 slots, far above current load. Two pods,
+# not one: a single pooler is a single point of failure in front of an
+# HA database, which defeats the point of the standby.
 pooler:
   enabled: true
-  instances: 3
+  instances: 2
   maxClientConn: "2500"
-  defaultPoolSize: "25"
+  defaultPoolSize: "15"
   resources:
     requests:
       memory: 256Mi
