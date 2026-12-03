@@ -20,6 +20,67 @@ copies), agentgateway and agentregistry, zitadel, openbao, global
 platform layer (istio, argocd, kargo, cert-manager, external-secrets, ESO,
 cnpg-system, cloudflared, external-dns, keda, kyverno, reloader).
 
+## Current cost by product (3 Dec)
+
+Method: each namespace is charged `max(requested, used)` CPU and memory at the
+billed E2 Mumbai rates (A$27.2/vCPU-month, A$3.65/GiB-month), scaled so the
+total equals the node bill, plus its PVCs at observed PD rates. Idle node
+capacity is spread pro rata. OpenCost is installed but its pod is not running,
+so these are computed, not read from OpenCost.
+
+| Product | Memory (GiB) | Today, with commitments (A$) | Commitments ended (A$) | Keep? |
+|---|---|---|---|---|
+| AI platform (agentgateway, agentregistry, kagent, ax, ai-database, evals) | 21.9 | 204 | 350 | gateway + registry only |
+| document-intelligence (kora, roamie use it) | 12.0 | 144 | 275 | yes, trim |
+| roamie (roamie-weather alone requests 16 Gi) | 17.9 | 101 | 190 | yes, trim |
+| mark8ly | 19.7 | 81 | 142 | yes, trim |
+| helivanta | 6.3 | 68 | 128 | yes |
+| openpanel | 4.6 | 67 | 118 | shut down |
+| support-platform (Otto) | 9.1 | 41 | 70 | shut down |
+| rocketchat | 4.2 | 23 | 39 | shut down |
+| devai | 3.9 | 15 | 29 | park |
+| tesserix (home, platform-api) | 3.1 | 16 | 25 | yes (mark8ly calls it) |
+| dwellm8 | 2.8 | 9 | 18 | park |
+| kora | 1.8 | 11 | 17 | yes |
+| postiz | 2.0 | 10 | 17 | shut down (#1739) |
+| tesserix blog + cms | 1.0 | 10 | 15 | park |
+| scrapper | 1.6 | 8 | 14 | park |
+| planning-poker | 1.5 | 5 | 9 | park |
+| stockpilot, typesense, onboarding, yes-hospital, civiclens, translation | ~2 | ~12 | ~23 | park |
+
+Shared, paid regardless of which products run:
+
+| | Today (A$) | Commitments ended (A$) |
+|---|---|---|
+| Platform (istio, argocd, kargo, monitoring, kube-system, falco, …) | 207 | 390 |
+| Shared services (zitadel, openbao, global Postgres/Valkey, nats, temporal, growthbook) | 169 | 271 |
+| Outside the cluster: GKE fee 102, networking 126, boot disks + snapshots ~97, Secret Manager 37, Singapore GPUs 42, other ~16 | ~420 | ~420 |
+| GST ("Invoice" in the export) | ~164 | ~250 |
+
+The kept products, fully loaded:
+
+| | Today (A$) | Commitments ended (A$) |
+|---|---|---|
+| kora + roamie (own pods + AI platform + document-intelligence) | ~460 | ~830 |
+| mark8ly | 81 | 142 |
+| helivanta | 68 | 128 |
+| Shared platform + services | ~376 | ~660 |
+
+Zitadel and OpenFGA within the shared line:
+
+| Component | Pods | Today (A$) | Commitments ended (A$) |
+|---|---|---|---|
+| Zitadel server | 3 | 15 | 29 |
+| Zitadel Postgres (56 Gi PD) | 2 | ~20 | ~29 |
+| Zitadel login UI | 2 | 5 | 10 |
+| identity-operator | 1 | 1 | 2 |
+| OpenFGA (helivanta, mark8ly, dwellm8) | 4 | ~3 | ~6 |
+
+Self-hosted Zitadel (~A$70) is cheaper than Zitadel Cloud Pro (US$100/month,
+needed for a custom domain); keep it and trim to 2 server pods.
+
+Billing export total for the 30 days to 1 Dec: **A$1,802**.
+
 ## Step 0 — confirm the commitment cancellation (blocks everything)
 
 `gcloud compute commitments list --project tesseracthub-480811` still shows all
@@ -56,19 +117,18 @@ billed as on-demand `E2 Instance Core/Ram running in Mumbai`, not spot.
 
 **roamie-weather** — `charts/apps/roamie-ai/values.yaml` (`weather:` block)
 - Two pods request 1 CPU / 8 Gi each and use ~36 MiB total; see `WEATHER.md`.
-- Option A (cheapest): `weather.enabled: false`. The manager derives its
-  self-hosted flag from this and falls back to Google (no daily forecasts in
-  Japan and a few other countries; Google API calls are billed).
-- Option B: `replicas: 1`, requests `cpu: 250m, memory: 1Gi`, keep limits;
-  watch readiness (real-forecast check) and cold-request latency.
-- Owner to pick A or B.
+- Decision (owner, 3 Dec): `weather.enabled: false`. The manager derives its
+  self-hosted flag from this and falls back to the Google Weather API (no
+  daily forecasts in Japan and a few other countries). Google gives 10,000
+  free calls/month, then US$0.15 per 1,000; the export shows 8 calls in the
+  last 60 days, all free. Saves ~A$165/month once commitments end.
 
 ## Step 2 — shut down Otto, openpanel, rocketchat, postiz
 
 | Service | Where | Before removal |
 |---|---|---|
 | support-platform (Otto) | `argocd/prod/apps/ai-apps/support-platform-*.yaml` (10 apps) | Step 1 admin change merged. Preserve the retain decision for its four GCP secret originals (`AGENTS.md`). |
-| openpanel | `argocd/prod/infrastructure/openpanel.yaml`, its entry in `istio-auth-policies.yaml` | Replacement analytics live (PostHog proposal) and ~2 weeks of overlap. Callers: mark8ly admin/storefront/onboarding/marketplace-api-admin, helivanta-api, company, tesserix-blog, tesserix-docs, homechef-web — each no-ops on an empty client ID. |
+| openpanel | `argocd/prod/infrastructure/openpanel.yaml`, its entry in `istio-auth-policies.yaml` | Cloudflare Web Analytics now (owner enables per zone; mark8ly CSP allows `static.cloudflareinsights.com`), PostHog later, then ~2 weeks of overlap. Callers: mark8ly admin/storefront/onboarding/marketplace-api-admin, helivanta-api, company, tesserix-blog, tesserix-docs, homechef-web — each no-ops on an empty client ID. |
 | rocketchat | `argocd/prod/infrastructure/rocketchat.yaml` | mark8ly platform-api posts onboarding to `rocketchat.tesserix.app` (`charts/apps/mark8ly-platform-api/values.yaml` ~L198): disable that integration first. |
 | postiz | PR #1739 (`feat/remove-postiz`) already open | postiz.tesserix.app schedules social posts; confirm with whoever now owns content. |
 
