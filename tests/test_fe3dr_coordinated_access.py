@@ -6,7 +6,6 @@ from test_homechef_openbao_access import render, resource
 READERS = {
     "tesserix": ["bff-internal-hmac-key", "platform-admin-password"],
     "roamie": ["google-weather-api-key"],
-    "support-platform": ["mcp-key", "support-hook-secret"],
     "agentgateway-system": ["mcp-key"],
     "db-backup-and-restore": ["postgresql-password"],
 }
@@ -102,7 +101,8 @@ def test_namespace_manifests_no_longer_reference_coordinated_gcp_sources():
                     "homechef/homechef-api/fe3dr-"
                 )
                 switched.append(entry)
-    assert len(switched) == 5
+    # support-platform's two consumers went with Otto (2026-12-03).
+    assert len(switched) == 3
 
 
 def test_reader_owner_project_permits_every_destination_and_resource_kind():

@@ -33,7 +33,6 @@ def test_other_product_database_defaults_provision_standard_storage(chart):
         "kora",
         "mark8ly",
         "roamie",
-        "support-platform",
         "tesserix",
         "homechef",
     ],
@@ -325,7 +324,6 @@ def test_actual_argocd_overlays_keep_product_identity_and_replication(tmp_path):
         "kora",
         "mark8ly",
         "roamie",
-        "support-platform",
         "tesserix",
         "homechef",
     }

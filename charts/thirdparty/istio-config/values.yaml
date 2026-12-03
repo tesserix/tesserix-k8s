@@ -231,9 +231,6 @@ crossProductNamespaceAccess:
     # role + ExternalSecret + company HOMECHEF_DB_* env land WITH the GCP/DB
     # provisioning — see Home-Chef-App/docs/ops/CUTOVER-RUNBOOK.md.
     - homechef
-    # The admin console proxies /api/otto and /api/admin/otto (staff
-    # live-chat inbox + queue WebSocket) to the shared Otto.
-    - support-platform
     # tesserix-home (company chart) signs requests to kora-api's
     # /v1/admin/* as a trusted BFF (KORA_BFF_HMAC_KEY). kora-api's pod IP
     # is in-cluster (10.0.0.0/8, which the catch-all 0.0.0.0/0 egress rule
@@ -241,28 +238,13 @@ crossProductNamespaceAccess:
     # this entry the per-product allow-tesserix-egress NetworkPolicy drops
     # the outbound dial and the portal request times out.
     - kora
-  # Every product storefront proxies /api/otto/* to the shared Otto chat in
-  # support-platform. Without these entries, the per-product
-  # allow-<ns>-egress NetworkPolicy blocks the outbound dial.
-  mark8ly:
-    - support-platform
-  # fanzone decommissioned 2026-07-23
-  marketplace:
-    - support-platform
-  gameverse:
-    - support-platform
-  stockpilot:
-    - support-platform
+  # fanzone decommissioned 2026-07-23; support-platform (Otto) 2026-12-03.
   kora:
-    - support-platform
     - temporal-system
   # roamie-api signs OCR calls to document-intelligence upload/job APIs on 8080.
   roamie:
     - document-intelligence
-  scrapper:
-    - support-platform
   homechef:
-    - support-platform
     # Temporal worker + namespace-register Job dial the shared Temporal frontend
     # (temporal.scrapper.svc:7233) for durable execution (#116). Ambient mesh
     # tunnels this over HBONE (15008); full-namespace egress covers both. The
@@ -333,13 +315,6 @@ ambient:
     - ai-agents
     - stockpilot
     - scrapper
-    # support-platform hosts Otto + slm-router + mcp-gateway. The
-    # istio-ingressgateway (sidecar-mode) needs the waypoint to land
-    # WebSocket / REST traffic on the ambient Otto pod, otherwise the
-    # EDS endpoint for support-platform-otto resolves to None:None at
-    # the gateway and every request 404s. The fanzone storefront's
-    # /api/v1/storefront/otto/* route depends on this.
-    - support-platform
     # Agentic control plane — these three are ambient-enrolled but had
     # no waypoint, so the AuthorizationPolicies that gate /v0/* paths
     # (agentregistry-authz, kagent-ui-authz) were silently L7-stripped

@@ -210,7 +210,7 @@ class DevAIMCPIngressTests(unittest.TestCase):
             for peer in rule["to"]
         }
         self.assertEqual(
-            {"homechef", "kora", "mark8ly", "stockpilot", "support-platform"},
+            {"homechef", "kora", "mark8ly", "stockpilot"},
             destinations,
         )
 
@@ -241,24 +241,6 @@ class DevAIMCPIngressTests(unittest.TestCase):
             {(8765, "TCP"), (15008, "TCP")},
             {(port["port"], port["protocol"]) for port in kora_gateway_rule["ports"]},
         )
-
-        support = render_chart(
-            "charts/apps/support-platform-namespace",
-            "support-platform-namespace",
-            "support-platform",
-        )
-        support_policy = resource(
-            support, "NetworkPolicy", "allow-in-namespace-and-sources"
-        )
-        support_sources = {
-            peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"]
-            for rule in support_policy["spec"]["ingress"]
-            for peer in rule["from"]
-            if "namespaceSelector" in peer
-            and "kubernetes.io/metadata.name"
-            in peer["namespaceSelector"].get("matchLabels", {})
-        }
-        self.assertIn("agentgateway-system", support_sources)
 
         mark8ly = render_chart(
             "charts/apps/mark8ly-namespace", "mark8ly-namespace", "mark8ly"

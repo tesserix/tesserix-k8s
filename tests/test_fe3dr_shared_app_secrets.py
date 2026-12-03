@@ -18,17 +18,10 @@ READERS = {
     "dwellm8": ["resend-api-key", "cashfree-test-app-id", "cashfree-test-secret-key"],
     "mark8ly": [
         "resend-api-key",
-        "support-platform-otto-internal-auth",
         "support-platform-postgres-username",
         "support-platform-postgres-password",
     ],
-    "support-platform": [
-        "resend-api-key",
-        "support-platform-otto-internal-auth",
-        "support-platform-postgres-username",
-        "support-platform-postgres-password",
-    ],
-    "tesserix": ["resend-api-key", "support-platform-otto-internal-auth"],
+    "tesserix": ["resend-api-key"],
     "stockpilot": [
         "support-platform-postgres-username",
         "support-platform-postgres-password",
@@ -99,7 +92,8 @@ def test_declared_shared_consumers_use_canonical_openbao_values():
                 assert key in {"homechef/homechef-api/fe3dr-" + s for s in READERS[ns]}
                 assert entry["remoteRef"]["property"] == "value"
                 count += 1
-    assert count == 7
+    # support-platform's four and company's Otto key went with Otto (2026-12-03).
+    assert count == 3
 
 
 def test_shared_chart_owners_apply_remote_source_changes():

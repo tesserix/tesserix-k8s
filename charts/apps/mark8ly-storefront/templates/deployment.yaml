@@ -93,22 +93,6 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secrets.session }}
                   key: SESSION_ENCRYPT_KEY
-            # Otto support-chat: server-side proxy target + shared-secret
-            # header the Next.js /api/otto/* routes forward to mp-otto.
-            # Optional — when the secret isn't provisioned, the /api/otto/*
-            # routes still reach otto but without the extra trust header
-            # (otto treats the check as permissive when its own env is
-            # unset too).
-            - name: OTTO_URL
-              value: "http://{{ .Values.ottoServiceName }}.{{ .Values.ottoServiceNamespace | default .Values.namespace }}.svc.cluster.local:{{ .Values.ottoServicePort }}"
-            - name: OTTO_INTERNAL_AUTH
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.secrets.otto }}
-                  key: INTERNAL_AUTH_SECRET
-                  optional: true
-            - name: OTTO_SESSION_COOKIE
-              value: "otto_session"
             # Shared secret with platform-api's /internal/* surface.
             # Storefront server actions resolve {slug} → tenant_id/store_id
             # via /internal/stores/by-slug; without this header platform-api

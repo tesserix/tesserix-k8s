@@ -34,15 +34,6 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: {{ .Release.Namespace }}
-    # Allow platform-mcp (in support-platform) to reach the company app's
-    # public /api/contact for AI contact-lead capture (submit_contact_lead).
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: support-platform
-      ports:
-        - protocol: TCP
-          port: 3000
     # Allow from monitoring
     - from:
         - namespaceSelector:
@@ -100,15 +91,6 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: cms
-    # Allow egress to support-platform namespace for the Otto support chat
-    # (the /api/otto proxy forwards to support-platform-otto:8089).
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: support-platform
-      ports:
-        - protocol: TCP
-          port: 8089
     # Allow egress to the observability namespace for the platform
     # Observability page (queries the dedicated OTel ClickHouse over HTTP).
     - to:
