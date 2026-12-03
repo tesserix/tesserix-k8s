@@ -61,26 +61,6 @@ spec:
             host: {{ .Values.authBffServiceName }}.{{ .Values.namespace }}.svc.cluster.local
             port:
               number: {{ .Values.authBffServicePort }}
-    {{- if .Values.ottoEnabled }}
-    - match:
-        - uri:
-            prefix: /api/v1/storefront/otto/
-      route:
-        - destination:
-            host: {{ .Values.ottoServiceName }}.{{ .Values.ottoServiceNamespace | default .Values.namespace }}.svc.cluster.local
-            port:
-              number: {{ .Values.ottoServicePort }}
-      timeout: 3600s
-    - match:
-        - uri:
-            prefix: /api/v1/admin/otto/
-      route:
-        - destination:
-            host: {{ .Values.ottoServiceName }}.{{ .Values.ottoServiceNamespace | default .Values.namespace }}.svc.cluster.local
-            port:
-              number: {{ .Values.ottoServicePort }}
-      timeout: 3600s
-    {{- end }}
     # admin.mark8ly.com → admin (canonical sign-in host; this is the
     # single host registered with Google OAuth as an Authorized JS
     # Origin, so the sign-in popup works from exactly one place and

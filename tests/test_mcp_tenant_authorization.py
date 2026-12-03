@@ -89,7 +89,6 @@ class ProductMCPAuthenticationTests(unittest.TestCase):
         "gameverse": "gameverse",
         "horoscope": "horoscope",
         "stockpilot": "stockpilot",
-        "platform": "support-platform",
     }
 
     def test_gateway_requires_a_tenant_specific_platform_secret(self):
@@ -156,81 +155,8 @@ class ProductMCPAuthenticationTests(unittest.TestCase):
                         "key": "mark8ly/app/mark8ly-mcp-key",
                         "property": "value",
                     }
-                if tenant == "platform":
-                    expected["sourceRef"] = {
-                        "storeRef": {
-                            "kind": "SecretStore",
-                            "name": "openbao-support-platform-production",
-                        }
-                    }
-                    expected["remoteRef"] = {
-                        "key": "support-platform/app/support-platform-platform-mcp-key",
-                        "property": "value",
-                    }
                 self.assertEqual([expected], external_secret["spec"]["data"])
 
-    def test_router_authenticates_every_product_mcp_request(self):
-        documents = render_chart("charts/apps/support-platform-slm-router")
-        deployment = resource(documents, "Deployment", "support-platform-slm-router")
-        environment = {
-            item["name"]: item
-            for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
-        }
-        routes = yaml.safe_load(
-            resource(documents, "ConfigMap", "support-platform-slm-router-routes")[
-                "data"
-            ]["routes.yaml"]
-        )["products"]
-
-        for tenant in self.PRODUCTS:
-            with self.subTest(tenant=tenant):
-                env_name = f"{tenant.upper()}_MCP_KEY"
-                server = routes[tenant]["mcp_servers"][0]
-                self.assertEqual("X-MCP-Key", server["auth_header"])
-                self.assertEqual(env_name, server["auth_env_var"])
-                self.assertEqual(
-                    {
-                        "name": "support-platform-slm-router-mcp-keys",
-                        "key": env_name,
-                        "optional": True,
-                    },
-                    environment[env_name]["valueFrom"]["secretKeyRef"],
-                )
-
-    def test_router_and_server_keys_share_the_same_secret_manager_values(self):
-        documents = [
-            document
-            for document in yaml.safe_load_all(
-                (
-                    ROOT / "external-secrets/prod/support-platform/externalsecret.yaml"
-                ).read_text()
-            )
-            if document
-        ]
-        external_secret = resource(
-            documents, "ExternalSecret", "support-platform-slm-router-mcp-keys"
-        )
-        remote_keys = {
-            item["secretKey"]: item["remoteRef"]["key"]
-            for item in external_secret["spec"]["data"]
-        }
-
-        for tenant in self.PRODUCTS:
-            with self.subTest(tenant=tenant):
-                env_name = f"{tenant.upper()}_MCP_KEY"
-                self.assertEqual(
-                    "homechef/homechef-api/fe3dr-mcp-key"
-                    if tenant == "homechef"
-                    else "mark8ly/app/mark8ly-mcp-key"
-                    if tenant == "mark8ly"
-                    else "support-platform/app/support-platform-platform-mcp-key"
-                    if tenant == "platform"
-                    else f"prod-support-platform-{tenant}-mcp-key",
-                    remote_keys[env_name],
-                )
-
-
-class PerServerAuthorizationTests(unittest.TestCase):
     def test_scope_enforcement_is_requested_from_the_export(self):
         script = render_script(render_chart(CHART, "registry.requireServerScope=true"))
         self.assertIn("requireServerScope=true", script)

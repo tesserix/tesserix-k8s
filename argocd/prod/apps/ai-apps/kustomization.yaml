@@ -18,14 +18,6 @@ resources:
   # PostSocial publishing engine
   # SLM Support Platform — shared chat (Otto) + slm-router + inference +
   # RAG stack serving mark8ly, fanzone, homechef tenants.
-  - support-platform-namespace.yaml
-  - support-platform-postgres.yaml
-  - support-platform-mongo.yaml
-  - support-platform-slm-inference.yaml
-  - support-platform-embedder.yaml
-  - support-platform-reranker.yaml
-  - support-platform-otto.yaml
-  - support-platform-slm-router.yaml
   # Per-product MCP stubs the slm-router routes config references. These
   # are nginx-served JSON-RPC handshake stubs today; product teams swap
   # them for real FastMCP servers when they have tool implementations.
@@ -36,22 +28,6 @@ resources:
   # - stockpilot-mcp.yaml  # Retired 2026-12-03; definition retained.
   # kora-mcp: read-only nutrition lookup for Kora (search_nutrition).
   - kora-mcp.yaml
-  # platform-mcp serves tesserix-home (company app) chats; runs in the
-  # support-platform namespace alongside slm-router.
-  - platform-mcp.yaml
-  # RAG bootstrap: db-schema-bootstrap creates the `chunks` pgvector
-  # table; kb-seed populates it with per-tenant starter content via
-  # the embedder. Both are idempotent — safe to re-sync.
-  - support-platform-db-schema-bootstrap.yaml
-  - support-platform-kb-seed.yaml
-  # Nightly conversation export to GCS — training corpus for the
-  # per-tenant LoRA adapters in phase2-optimizations/2a-model-serving.
-  - support-platform-export.yaml
-  # Hourly markdown-corpus ingest into pgvector — replaces the
-  # one-shot kb-seed pattern. Corpus baked into the mcp-gateway
-  # image at /app/docs/<tenant>; CronJob walks every tenant slug
-  # on each fire. See charts/apps/mcp-gateway-docs-ingest.
-  - mcp-gateway-docs-ingest.yaml
 
   # ─── DevAI — AI-powered ALM + SRE platform ────────────────────
   # The DevAI namespace serves both the ALM pipeline runtime (FastAPI

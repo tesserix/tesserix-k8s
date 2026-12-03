@@ -392,15 +392,6 @@ bootstrap:
     - name: read-planning-poker-planning-poker-production
       hcl: |
         path "kv/data/planning-poker/app/planning-poker-token-secret" { capabilities = ["read"] }
-    - name: read-support-platform-support-platform-production
-      hcl: |
-        path "kv/data/support-platform/app/support-platform-hf-token" { capabilities = ["read"] }
-        path "kv/data/support-platform/app/support-platform-otto-session-secret" { capabilities = ["read"] }
-        path "kv/data/support-platform/app/support-platform-platform-mcp-key" { capabilities = ["read"] }
-        path "kv/data/support-platform/app/support-platform-sendgrid-api-key" { capabilities = ["read"] }
-    - name: read-support-platform-agentgateway-system-production
-      hcl: |
-        path "kv/data/support-platform/app/support-platform-platform-mcp-key" { capabilities = ["read"] }
     - name: read-dwellm8-dwellm8-production
       hcl: |
         path "kv/data/dwellm8/app/dwellm8-api-postgresql-password" { capabilities = ["read"] }
@@ -436,7 +427,6 @@ bootstrap:
         path "kv/data/mark8ly/app/mark8ly-mcp-key" { capabilities = ["read"] }
         path "kv/data/mark8ly/app/mark8ly-oauth-client-secret" { capabilities = ["read"] }
         path "kv/data/mark8ly/app/mark8ly-openfga-db-password" { capabilities = ["read"] }
-        path "kv/data/mark8ly/app/mark8ly-otto-session-secret" { capabilities = ["read"] }
         path "kv/data/mark8ly/app/mark8ly-platform-api-db-password" { capabilities = ["read"] }
         path "kv/data/mark8ly/app/mark8ly-platform-api-internal-auth" { capabilities = ["read"] }
         path "kv/data/mark8ly/app/mark8ly-platform-api-platform-admin" { capabilities = ["read"] }
@@ -454,9 +444,6 @@ bootstrap:
     - name: read-mark8ly-openpanel-production
       hcl: |
         path "kv/data/mark8ly/app/mark8ly-audit-ingest-secret" { capabilities = ["read"] }
-    - name: read-mark8ly-support-platform-production
-      hcl: |
-        path "kv/data/mark8ly/app/mark8ly-mcp-key" { capabilities = ["read"] }
     - name: read-mark8ly-tesserix-production
       hcl: |
         path "kv/data/mark8ly/app/mark8ly-gip-web-api-key" { capabilities = ["read"] }
@@ -817,10 +804,6 @@ bootstrap:
     - name: read-fe3dr-roamie
       hcl: |
         path "kv/data/homechef/homechef-api/fe3dr-google-weather-api-key" { capabilities = ["read"] }
-    - name: read-fe3dr-support-platform
-      hcl: |
-        path "kv/data/homechef/homechef-api/fe3dr-mcp-key" { capabilities = ["read"] }
-        path "kv/data/homechef/homechef-api/fe3dr-support-hook-secret" { capabilities = ["read"] }
     - name: read-fe3dr-agentgateway-system
       hcl: |
         path "kv/data/homechef/homechef-api/fe3dr-mcp-key" { capabilities = ["read"] }
@@ -845,19 +828,11 @@ bootstrap:
     - name: read-fe3dr-appdeps-mark8ly
       hcl: |
         path "kv/data/homechef/homechef-api/fe3dr-resend-api-key" { capabilities = ["read"] }
-        path "kv/data/homechef/homechef-api/fe3dr-support-platform-otto-internal-auth" { capabilities = ["read"] }
-        path "kv/data/homechef/homechef-api/fe3dr-support-platform-postgres-username" { capabilities = ["read"] }
-        path "kv/data/homechef/homechef-api/fe3dr-support-platform-postgres-password" { capabilities = ["read"] }
-    - name: read-fe3dr-appdeps-support-platform
-      hcl: |
-        path "kv/data/homechef/homechef-api/fe3dr-resend-api-key" { capabilities = ["read"] }
-        path "kv/data/homechef/homechef-api/fe3dr-support-platform-otto-internal-auth" { capabilities = ["read"] }
         path "kv/data/homechef/homechef-api/fe3dr-support-platform-postgres-username" { capabilities = ["read"] }
         path "kv/data/homechef/homechef-api/fe3dr-support-platform-postgres-password" { capabilities = ["read"] }
     - name: read-fe3dr-appdeps-tesserix
       hcl: |
         path "kv/data/homechef/homechef-api/fe3dr-resend-api-key" { capabilities = ["read"] }
-        path "kv/data/homechef/homechef-api/fe3dr-support-platform-otto-internal-auth" { capabilities = ["read"] }
     - name: read-fe3dr-appdeps-stockpilot
       hcl: |
         path "kv/data/homechef/homechef-api/fe3dr-support-platform-postgres-username" { capabilities = ["read"] }
@@ -1205,16 +1180,6 @@ bootstrap:
       namespaces: ["planning-poker"]
       policies: ["read-planning-poker-planning-poker-production"]
       ttl: "1h"
-    - name: read-support-platform-support-platform-production
-      serviceAccounts: ["support-platform-production-reader"]
-      namespaces: ["support-platform"]
-      policies: ["read-support-platform-support-platform-production"]
-      ttl: "1h"
-    - name: read-support-platform-agentgateway-system-production
-      serviceAccounts: ["support-platform-production-reader"]
-      namespaces: ["agentgateway-system"]
-      policies: ["read-support-platform-agentgateway-system-production"]
-      ttl: "1h"
     - name: read-dwellm8-dwellm8-production
       serviceAccounts: ["dwellm8-production-reader"]
       namespaces: ["dwellm8"]
@@ -1239,11 +1204,6 @@ bootstrap:
       serviceAccounts: ["mark8ly-production-reader"]
       namespaces: ["openpanel"]
       policies: ["read-mark8ly-openpanel-production"]
-      ttl: 15m
-    - name: read-mark8ly-support-platform-production
-      serviceAccounts: ["mark8ly-production-reader"]
-      namespaces: ["support-platform"]
-      policies: ["read-mark8ly-support-platform-production"]
       ttl: 15m
     - name: read-mark8ly-tesserix-production
       serviceAccounts: ["mark8ly-production-reader"]
@@ -1575,11 +1535,6 @@ bootstrap:
       namespaces: ["mark8ly"]
       policies: ["read-fe3dr-appdeps-mark8ly"]
       ttl: "10m"
-    - name: read-fe3dr-appdeps-support-platform
-      serviceAccounts: ["fe3dr-appdeps-reader"]
-      namespaces: ["support-platform"]
-      policies: ["read-fe3dr-appdeps-support-platform"]
-      ttl: "10m"
     - name: read-fe3dr-appdeps-tesserix
       serviceAccounts: ["fe3dr-appdeps-reader"]
       namespaces: ["tesserix"]
@@ -1673,11 +1628,6 @@ bootstrap:
       serviceAccounts: ["fe3dr-secret-reader"]
       namespaces: ["roamie"]
       policies: ["read-fe3dr-roamie"]
-      ttl: 15m
-    - name: read-fe3dr-support-platform
-      serviceAccounts: ["fe3dr-secret-reader"]
-      namespaces: ["support-platform"]
-      policies: ["read-fe3dr-support-platform"]
       ttl: 15m
     - name: read-fe3dr-agentgateway-system
       serviceAccounts: ["fe3dr-secret-reader"]
