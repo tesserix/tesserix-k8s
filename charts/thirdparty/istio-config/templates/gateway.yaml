@@ -114,26 +114,6 @@ spec:
           - {{ . }}
           {{- end }}
 
-    # HTTPS server for OpenPanel Web Analytics
-    - port:
-        number: 443
-        name: https-analytics
-        protocol: HTTPS
-      hosts:
-        {{- if .Values.analyticsHost }}
-        - "{{ .Values.analyticsHost }}"
-        {{- else }}
-        - "{{ .Values.subdomains.analytics }}.{{ .Values.domain }}"
-        {{- end }}
-      tls:
-        mode: SIMPLE
-        credentialName: analytics-tls
-        minProtocolVersion: {{ .Values.tls.minProtocolVersion }}
-        cipherSuites:
-          {{- range .Values.tls.cipherSuites }}
-          - {{ . }}
-          {{- end }}
-
     # HTTPS server for API Documentation (Swagger UI)
     - port:
         number: 443

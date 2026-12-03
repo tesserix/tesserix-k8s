@@ -71,21 +71,6 @@ spec:
                   name: tesserix-postgres-ca
                   key: ca.crt
             {{- end }}
-            {{- if .Values.openpanel.enabled }}
-            # Written into this namespace by the openpanel project-init job;
-            # optional so a first deploy doesn't block on the job finishing.
-            - name: OPENPANEL_CLIENT_ID
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.openpanel.secretName }}
-                  key: {{ .Values.openpanel.clientIdKey }}
-                  optional: true
-            - name: OPENPANEL_API_URL
-              value: {{ .Values.openpanel.apiUrl | quote }}
-            # Without this the SDK loads its script from openpanel.dev's CDN.
-            - name: OPENPANEL_SCRIPT_URL
-              value: {{ .Values.openpanel.scriptUrl | quote }}
-            {{- end }}
             {{- if .Values.posthog.enabled }}
             # Public browser key; served to the client by /api/analytics-config.
             - name: POSTHOG_KEY

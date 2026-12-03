@@ -53,8 +53,9 @@ def test_stores_are_namespaced_and_included_in_gitops():
             (ROOT / "external-secrets/prod/mark8ly-openbao-readers.yaml").read_text()
         )
     )
-    # The support-platform reader pair went with Otto (2026-12-03).
-    assert len(stores) == 10
+    # The support-platform reader pair went with Otto, and the openpanel pair
+    # with OpenPanel (both 2026-12-03).
+    assert len(stores) == 8
     assert (
         sum(doc["metadata"]["name"] == "mark8ly-migration-writer" for doc in stores)
         == 0

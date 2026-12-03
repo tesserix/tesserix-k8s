@@ -98,26 +98,6 @@ spec:
   dnsNames:
     - "{{ .Values.subdomains.growthbook }}.{{ .Values.domain }}"
 ---
-# Web Analytics certificate (OpenPanel)
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: analytics-tls
-  namespace: istio-ingress
-  labels:
-    {{- include "istio-config.labels" . | nindent 4 }}
-spec:
-  secretName: analytics-tls
-  issuerRef:
-    name: {{ .Values.tls.clusterIssuer }}
-    kind: ClusterIssuer
-  dnsNames:
-    {{- if .Values.analyticsHost }}
-    - "{{ .Values.analyticsHost }}"
-    {{- else }}
-    - "{{ .Values.subdomains.analytics }}.{{ .Values.domain }}"
-    {{- end }}
----
 # API Documentation certificate (Swagger UI)
 apiVersion: cert-manager.io/v1
 kind: Certificate
