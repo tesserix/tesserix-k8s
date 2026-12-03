@@ -81,20 +81,22 @@ needed for a custom domain); keep it and trim to 2 server pods.
 
 Billing export total for the 30 days to 1 Dec: **A$1,802**.
 
-## Step 0 — confirm the commitment cancellation (blocks everything)
+## Step 0 — commitment cancellation (confirmed 3 Dec)
 
-`gcloud compute commitments list --project tesseracthub-480811` still shows all
-four E2 commitments `ACTIVE` to 2029, and the export charged the
-~A$34.6/day fee through 1 Dec. While they are active the compute line is a
-fixed ~A$1,037 whatever the node count, so steps 4–5 save almost nothing.
-Get written confirmation from Google support, then re-run:
+Google support confirmed all four E2 commitments are cancelled, effective
+midnight Pacific on 3 Dec 2026 (08:00 UTC). At 00:23 UTC the API still listed
+them `ACTIVE`, as expected before that time. From then on every node is paid
+in full (~A$11/day each at the November SKU), so the six-node cluster costs
+~A$31/day more than before until steps 1–5 land. Re-check after 08:00 UTC:
 
 ```bash
 gcloud compute commitments list --project tesseracthub-480811
 ```
 
-Also confirm which SKU the spot nodes bill under afterwards: in November they
-billed as on-demand `E2 Instance Core/Ram running in Mumbai`, not spot.
+From 4 Dec, check the billing export for which SKU the nodes bill under. They
+are provisioned as spot, but in November billed as on-demand
+`E2 Instance Core/Ram running in Mumbai`. If they move to the Spot SKU the
+per-node cost, and every saving below, is substantially lower.
 
 ## Step 1 — mark8ly and roamie trims (one PR each, ~29 GiB freed)
 
