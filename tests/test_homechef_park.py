@@ -98,6 +98,9 @@ def test_homechef_waypoint_is_parked_without_changing_other_namespaces():
         if doc["kind"] == "ConfigMap" and doc["metadata"]["name"] == reference
     )
     assert yaml.safe_load(config["data"]["deployment"])["spec"]["replicas"] == 0
+    # Other products parked with the cost plan (2026-12-04); every other
+    # namespace's waypoint must stay live.
+    parked = {"homechef", "scrapper", "kagent-system", "ai-agents"}
     for doc in docs:
-        if doc["kind"] == "Gateway" and doc["metadata"].get("namespace") != "homechef":
+        if doc["kind"] == "Gateway" and doc["metadata"].get("namespace") not in parked:
             assert "parametersRef" not in doc["spec"].get("infrastructure", {})

@@ -27,8 +27,46 @@ spec:
       releaseName: kagent
       values: |
         namespaceOverride: kagent-system
+        # Parked 2026-12-04 (docs/cost-consolidation-plan-2026-12-03.md,
+        # Step 3): no kept product calls kagent. Controller, UI and worker
+        # pool at 0, built-in agents and tool servers off (their Agent CRs
+        # are stateless and come back when re-enabled). The bundled Postgres
+        # keeps running: its replica count is fixed in the chart and turning
+        # it off would delete its PVC. To restore, drop this block's 0s and
+        # the `enabled: false` entries below.
+        ui:
+          replicas: 0
+        kmcp:
+          controller:
+            replicaCount: 0
+        kagent-tools:
+          enabled: false
+        grafana-mcp:
+          enabled: false
+        querydoc:
+          enabled: false
+        k8s-agent:
+          enabled: false
+        kgateway-agent:
+          enabled: false
+        istio-agent:
+          enabled: false
+        promql-agent:
+          enabled: false
+        observability-agent:
+          enabled: false
+        argo-rollouts-agent:
+          enabled: false
+        helm-agent:
+          enabled: false
+        cilium-policy-agent:
+          enabled: false
+        cilium-manager-agent:
+          enabled: false
+        cilium-debug-agent:
+          enabled: false
         controller:
-          replicas: 1
+          replicas: 0
           # Bump memory limit — first-boot migrations + vector store
           # init OOM at 512Mi (controller exits with 137). The chart's
           # startupProbe (periodSeconds 15, initialDelaySeconds 15) is
@@ -61,7 +99,7 @@ spec:
         substrateWorkerPool:
           create: true
           name: kagent-default
-          replicas: 1
+          replicas: 0
           ateomImage: ghcr.io/kagent-dev/substrate/ateom-gvisor:v0.0.8@sha256:8462988e405a2e2323716751b1c12da808e084e7911a1c34cde710a23e0a5090
         # The bundled Postgres provisions a PVC for the vector store.
         # standard-rwo is the default storage class on this GKE cluster.

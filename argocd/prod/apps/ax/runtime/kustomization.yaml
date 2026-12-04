@@ -26,3 +26,34 @@ resources:
 
 - egress-peer-authentication.yaml
 - egress-authorization.yaml
+
+# Parked 2026-12-04 (docs/cost-consolidation-plan-2026-12-03.md, Step 3): no
+# kept product uses the ax agent runtime. Workloads go to zero, the node agent
+# DaemonSet is pinned to a label no node carries, CronJobs are suspended and
+# ax-postgres is hibernated (CNPG keeps its PVCs). Delete this block to restore.
+patches:
+- target: {kind: Deployment, namespace: ax-system}
+  patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 0
+- target: {kind: WorkerPool, name: ax-workers}
+  patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 0
+- target: {kind: DaemonSet, name: atelet-ax944abe}
+  patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector/tesserix.app~1parked
+      value: "true"
+- target: {kind: CronJob, namespace: ax-system}
+  patch: |-
+    - op: add
+      path: /spec/suspend
+      value: true
+- target: {kind: Cluster, name: ax-postgres}
+  patch: |-
+    - op: add
+      path: /metadata/annotations/cnpg.io~1hibernation
+      value: "on"
