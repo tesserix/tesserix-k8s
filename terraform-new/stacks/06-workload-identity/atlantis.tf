@@ -38,6 +38,11 @@ locals {
     # editor, not admin: terraform creates and updates the processor but has no
     # need of the dataset and evaluation permissions admin also carries.
     "roles/documentai.editor",
+    # 01-foundation also manages google_logging_project_exclusion and the
+    # _Default sink; without this every 01-foundation plan fails with
+    #   Error 403: Permission 'logging.exclusions.get' denied
+    # (seen on every PR touching terraform.tfvars, e.g. #1771, 2026-12-04).
+    "roles/logging.configWriter",
     "roles/iam.serviceAccountAdmin",
     "roles/iam.serviceAccountUser",
     "roles/iam.roleAdmin",
