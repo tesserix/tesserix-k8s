@@ -19,12 +19,14 @@ spec:
       valueFiles:
         - values.yaml
       # Parked 2026-12-04 (docs/cost-consolidation-plan-2026-12-03.md, Step 3):
-      # scrapper is not kept. The Postgres PVC stays; drop these to restore.
-      parameters:
-        - name: server.replicaCount
-          value: "0"
-        - name: postgres.replicas
-          value: "0"
+      # scrapper is not kept. The Postgres PVC stays; drop this to restore.
+      # valuesObject, not parameters: ai-apps-app-of-apps ignores
+      # spec.source.helm.parameters (Kargo owns them), so they never land.
+      valuesObject:
+        server:
+          replicaCount: 0
+        postgres:
+          replicas: 0
   destination:
     server: https://kubernetes.default.svc
     namespace: scrapper
