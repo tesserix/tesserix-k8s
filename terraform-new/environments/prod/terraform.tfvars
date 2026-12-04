@@ -172,8 +172,42 @@ node_pools = [
     initial_node_count          = 1
     min_count                   = 0 # Per-zone min (using total counts instead)
     max_count                   = 0 # Per-zone max (using total counts instead)
-    total_min_count             = 3 # 24 vCPU / 96 GB floor; autoscaler adds nodes up to max
+    total_min_count             = 0 # Being retired for highmem-spot: 0 lets drained nodes go
     total_max_count             = 6 # Regional total, not per-zone
+    location_policy             = "BALANCED"
+    max_pods_per_node           = 110
+    auto_repair                 = true
+    auto_upgrade                = true
+    max_surge                   = 0
+    max_unavailable             = 1
+    enable_secure_boot          = true
+    enable_integrity_monitoring = true
+    labels = {
+      workload     = "infrastructure"
+      optimized    = "true"
+      environment  = "prod"
+      provisioning = "spot"
+    }
+    tags   = ["prod", "tesseract", "optimized", "spot"]
+    taints = []
+  },
+  # Replacement for optimized-spot (cost plan option A, 2026-12-04): same 32 GB
+  # per node, half the vCPU. Workloads reserve ~64 GiB but only ~9.5 vCPU, so
+  # e2-standard-8 pays for CPU nobody uses. Labels match optimized-spot so every
+  # nodeSelector keeps working. Added alongside, never edited in place: changing
+  # machine_type on a pool replaces it, every node at once. Workloads move over
+  # by cordon/drain; optimized-spot is removed in a follow-up.
+  {
+    name                        = "highmem-spot"
+    machine_type                = "e2-highmem-4" # 4 vCPU, 32GB RAM
+    disk_size_gb                = 80
+    disk_type                   = "pd-standard"
+    spot                        = true
+    initial_node_count          = 1
+    min_count                   = 0
+    max_count                   = 0
+    total_min_count             = 3
+    total_max_count             = 6
     location_policy             = "BALANCED"
     max_pods_per_node           = 110
     auto_repair                 = true
