@@ -68,6 +68,13 @@ resource "google_compute_router_nat" "nat" {
   # Use STANDARD tier to reduce costs
   auto_network_tier = var.nat_network_tier
 
+  # Matches the live NAT (set outside Terraform; read 2026-12-04). Without
+  # these, every plan of this stack tries to clear max_ports_per_vm, which
+  # would change egress port allocation for every node.
+  enable_dynamic_port_allocation = true
+  min_ports_per_vm               = 64
+  max_ports_per_vm               = 8192
+
   # NAT logging (disabled by default to save costs)
   dynamic "log_config" {
     for_each = var.enable_nat_logging ? [1] : []
