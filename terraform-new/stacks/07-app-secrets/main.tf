@@ -38,9 +38,38 @@ resource "google_secret_manager_secret" "app_secrets" {
     environment = var.environment
   })
 
-  replication {
-    auto {}
+  # replication cannot change in place: a different block REPLACES the secret,
+  # deleting every version. These seven were created on 2026-02-23 with
+  # user-managed asia-south1 replication, and growthbook still reads
+  # prod-encryption-key and prod-jwt-secret, so they keep it.
+  dynamic "replication" {
+    for_each = contains(local.asia_south1_replicated_secrets, each.key) ? [] : [1]
+    content {
+      auto {}
+    }
   }
+  dynamic "replication" {
+    for_each = contains(local.asia_south1_replicated_secrets, each.key) ? [1] : []
+    content {
+      user_managed {
+        replicas {
+          location = "asia-south1"
+        }
+      }
+    }
+  }
+}
+
+locals {
+  asia_south1_replicated_secrets = [
+    "prod-db-password",
+    "prod-encryption-key",
+    "prod-fcm-credentials",
+    "prod-jwt-secret",
+    "prod-maps-api-key",
+    "prod-razorpay-key",
+    "prod-stripe-key",
+  ]
 }
 
 resource "google_secret_manager_secret_version" "app_secrets" {

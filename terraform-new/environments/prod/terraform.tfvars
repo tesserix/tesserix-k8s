@@ -2884,8 +2884,8 @@ enable_k8s_bootstrap = true
 # Cert-Manager (Let's Encrypt)
 install_cert_manager       = true
 cert_manager_namespace     = "cert-manager"
-cert_manager_chart_version = "v1.13.3"
-cert_manager_replicas      = 2 # HA for production
+cert_manager_chart_version = "v1.20.2" # matches the live release; v1.13.3 would be a downgrade
+cert_manager_replicas      = 2         # HA for production
 
 # Cloudflare DNS01 Challenge
 # Values provided via TF_VAR_* environment variables
@@ -2895,7 +2895,7 @@ letsencrypt_email     = "samyak.rout@gmail.com"
 letsencrypt_issuer    = "letsencrypt-prod"
 
 # Kong Ingress Controller
-install_kong            = true
+install_kong            = false # never installed; Istio is the ingress
 kong_namespace          = "kong"
 kong_chart_version      = "2.33.0"
 kong_ingress_class      = "kong"
