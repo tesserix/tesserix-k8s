@@ -100,6 +100,12 @@ jobs:
 
       - name: Package and push chart
         run: |
+          chart_path="charts/apps/${{ matrix.chart }}"
+          # Charts that use the shared library (file://../common) fail
+          # `helm lint --strict` until it is vendored, as helm-release.yaml does.
+          if grep -q '^dependencies:' "$chart_path/Chart.yaml"; then
+            helm dependency build "$chart_path"
+          fi
           helm lint "charts/apps/${{ matrix.chart }}" --strict
           helm package "charts/apps/${{ matrix.chart }}" \
             --version "${{ steps.version.outputs.version }}" \
