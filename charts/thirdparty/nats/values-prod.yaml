@@ -49,9 +49,11 @@ persistence:
 
 # Memory only (platform rule: no CPU requests/limits in tesserix-k8s charts).
 # Headroom for the 1Gi memory store + Raft/JetStream buffers + connection fan-out.
+# Request trimmed 2026-12-04 (cost plan Step 4): ~25Mi per pod in use; the
+# 4Gi limit still covers a full 1Gi memory store.
 resources:
   requests:
-    memory: 1Gi
+    memory: 512Mi
   limits:
     memory: 4Gi
 

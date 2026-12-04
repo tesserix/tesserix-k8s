@@ -32,15 +32,17 @@ workers:
     pageBatchSize: 4
     pageConcurrency: 2
     finalizationConcurrency: 2
+# Requests trimmed 2026-12-04 (cost plan Step 4): idle use is ~5-15Mi and
+# ~2m CPU per pod. Limits are unchanged, so a document run can still burst.
 resources:
   api:
-    requests: {cpu: 100m, memory: 256Mi}
+    requests: {cpu: 25m, memory: 64Mi}
     limits: {memory: 512Mi}
   executionWorker:
-    requests: {cpu: 500m, memory: 768Mi}
+    requests: {cpu: 50m, memory: 256Mi}
     limits: {memory: 4Gi}
   worker:
-    requests: {cpu: 250m, memory: 512Mi}
+    requests: {cpu: 25m, memory: 96Mi}
     limits: {memory: 1Gi}
   clamd:
     requests: {cpu: 100m, memory: 1Gi}

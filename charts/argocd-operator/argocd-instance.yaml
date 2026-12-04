@@ -35,11 +35,12 @@ spec:
     processors:
       operation: 25
       status: 50
+    # Request trimmed 2026-12-04 (cost plan Step 4): ~430Mi per shard in use.
     resources:
       limits:
         memory: 3Gi
       requests:
-        memory: 1Gi
+        memory: 640Mi
     sharding:
       enabled: true
       replicas: 3
@@ -112,11 +113,13 @@ spec:
       enabled: false
   ha:
     enabled: true
+    # Request trimmed 2026-12-04 (cost plan Step 4): redis/sentinel/haproxy
+    # use ~5-80Mi each.
     resources:
       limits:
         memory: 512Mi
       requests:
-        memory: 256Mi
+        memory: 128Mi
   image: quay.io/argoproj/argocd
   imageUpdater:
     enabled: false
@@ -177,6 +180,7 @@ spec:
         memory: 512Mi
       requests:
         memory: 256Mi
+  # repo-server request trimmed 2026-12-04 (cost plan Step 4): ~140Mi in use.
   repo:
     env:
     - name: ARGOCD_EXEC_TIMEOUT
@@ -186,7 +190,7 @@ spec:
       limits:
         memory: 1Gi
       requests:
-        memory: 640Mi
+        memory: 320Mi
   resourceExclusions: "- apiGroups: [\"\", \"discovery.k8s.io\"]\n  kinds: [\"Endpoints\", \"EndpointSlice\"\
     ]\n- apiGroups: [\"coordination.k8s.io\"]\n  kinds: [\"Lease\"]\n"
   resourceHealthChecks:
