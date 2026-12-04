@@ -17,7 +17,7 @@ variables {
   project_id            = "test-project"
   region                = "asia-south1"
   control_plane_version = "1.37.2-gke.1042000"
-  node_pools            = [{ name = "optimized-spot", machine_type = "e2-standard-8", spot = true, min_count = null, max_count = null, total_min_count = 3, total_max_count = 6, labels = { workload = "infrastructure" } }]
+  node_pools            = [{ name = "highmem-spot", machine_type = "e2-highmem-4", spot = true, min_count = null, max_count = null, total_min_count = 3, total_max_count = 6, labels = { workload = "infrastructure" } }]
 }
 
 run "single_spot_pool_after_retirement" {
@@ -26,10 +26,10 @@ run "single_spot_pool_after_retirement" {
   assert {
     condition = (
       length(google_container_node_pool.pools) == 1 &&
-      google_container_node_pool.pools["optimized-spot"].node_config[0].spot &&
-      google_container_node_pool.pools["optimized-spot"].autoscaling[0].total_min_node_count == 3 &&
-      google_container_node_pool.pools["optimized-spot"].autoscaling[0].total_max_node_count == 6 &&
-      google_container_node_pool.pools["optimized-spot"].node_config[0].labels["workload"] == "infrastructure"
+      google_container_node_pool.pools["highmem-spot"].node_config[0].spot &&
+      google_container_node_pool.pools["highmem-spot"].autoscaling[0].total_min_node_count == 3 &&
+      google_container_node_pool.pools["highmem-spot"].autoscaling[0].total_max_node_count == 6 &&
+      google_container_node_pool.pools["highmem-spot"].node_config[0].labels["workload"] == "infrastructure"
     )
     error_message = "Spot migration capacity must support existing workloads with regional 3–6 limits."
   }

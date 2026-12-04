@@ -156,47 +156,18 @@ cluster_labels = {
 # =============================================================================
 # Node Pool Configuration - Single regional Spot pool
 # =============================================================================
-# Spot capacity is interruptible; regional totals are 3-6 e2-standard-8 nodes.
+# Spot capacity is interruptible; regional totals are 3-6 e2-highmem-4 nodes.
 # CUD cancellation is handled separately by Google billing case 78249864.
 # =============================================================================
 
 use_spot_instances = null
 
 node_pools = [
-  {
-    name                        = "optimized-spot"
-    machine_type                = "e2-standard-8" # 8 vCPU, 32GB RAM
-    disk_size_gb                = 80
-    disk_type                   = "pd-standard"
-    spot                        = true
-    initial_node_count          = 1
-    min_count                   = 0 # Per-zone min (using total counts instead)
-    max_count                   = 0 # Per-zone max (using total counts instead)
-    total_min_count             = 0 # Being retired for highmem-spot: 0 lets drained nodes go
-    total_max_count             = 6 # Regional total, not per-zone
-    location_policy             = "BALANCED"
-    max_pods_per_node           = 110
-    auto_repair                 = true
-    auto_upgrade                = true
-    max_surge                   = 0
-    max_unavailable             = 1
-    enable_secure_boot          = true
-    enable_integrity_monitoring = true
-    labels = {
-      workload     = "infrastructure"
-      optimized    = "true"
-      environment  = "prod"
-      provisioning = "spot"
-    }
-    tags   = ["prod", "tesseract", "optimized", "spot"]
-    taints = []
-  },
-  # Replacement for optimized-spot (cost plan option A, 2026-12-04): same 32 GB
-  # per node, half the vCPU. Workloads reserve ~64 GiB but only ~9.5 vCPU, so
-  # e2-standard-8 pays for CPU nobody uses. Labels match optimized-spot so every
-  # nodeSelector keeps working. Added alongside, never edited in place: changing
-  # machine_type on a pool replaces it, every node at once. Workloads move over
-  # by cordon/drain; optimized-spot is removed in a follow-up.
+  # e2-highmem-4: 32 GB per node at 4 vCPU. Workloads reserve ~64 GiB but only
+  # ~11 vCPU, so memory is what fills a node (cost plan option A, 2026-12-04;
+  # replaced the e2-standard-8 optimized-spot pool). Never change machine_type
+  # in place: that replaces the pool, every node at once. Add a new pool
+  # alongside, drain onto it, then remove the old one.
   {
     name                        = "highmem-spot"
     machine_type                = "e2-highmem-4" # 4 vCPU, 32GB RAM
