@@ -16,16 +16,17 @@ spec:
     helm:
       valueFiles:
         - values.yaml
+      # Parked 2026-12-04 (docs/cost-consolidation-plan-2026-12-03.md, Step 3):
+      # not a kept product. Drop this to restore 2 replicas. valuesObject,
+      # not parameters: global-app-of-apps ignores helm.parameters (Kargo).
+      valuesObject:
+        replicaCount: 0
       parameters:
         # Pin the per-commit SHA tag rather than `latest` so a rollout
         # always pulls the intended digest. Bump this when promoting a new
         # yes-hospital build (ghcr.io/tesserix/yes-hospital).
         - name: image.tag
           value: "main-6265726"
-        # Parked 2026-12-04 (docs/cost-consolidation-plan-2026-12-03.md,
-        # Step 3): not a kept product. Drop this to restore 2 replicas.
-        - name: replicaCount
-          value: "0"
   destination:
     server: https://kubernetes.default.svc
     namespace: yes-hospital
