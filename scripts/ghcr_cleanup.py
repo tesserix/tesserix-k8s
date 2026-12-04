@@ -124,6 +124,31 @@ def deployed_image_tags(chart_root: str) -> set[str]:
     return tags
 
 
+_DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+def deployed_image_digests(root: str) -> set[str]:
+    """Every `sha256:<hex>` digest written in a manifest under `root`.
+
+    Charts that pin by digest (`digest: "sha256:..."` next to a repository,
+    often the ghcr-remote mirror path rather than ghcr.io) are invisible to the
+    tag keep-list, so their images aged out and the next pod move failed to
+    pull (roamie-agents and roamie-travel-mcp, 3 Dec 2026). A digest is unique
+    to its image, so protecting it in every package over-protects nothing.
+    """
+    digests: set[str] = set()
+    for dirpath, _dirnames, filenames in os.walk(root):
+        for filename in filenames:
+            if not filename.endswith((".yaml", ".yml")):
+                continue
+            try:
+                with open(os.path.join(dirpath, filename), "r", encoding="utf-8") as handle:
+                    digests.update(m.lower() for m in _DIGEST_RE.findall(handle.read()))
+            except OSError:
+                continue
+    return digests
+
+
 def is_image(version: Mapping[str, Any]) -> bool:
     """A tagged version that is not only a signature or attestation."""
     return any(
@@ -625,9 +650,11 @@ def cleanup(
     protected_tags: Iterable[str] = (),
     registry: RegistryClient | None = None,
     digest_pins: DigestPins | None = None,
+    manifest_digests: Iterable[str] = (),
     now: dt.datetime | None = None,
 ) -> CleanupResult:
     protected_tags = set(protected_tags)
+    manifest_pins = frozenset(manifest_digests)
     result = CleanupResult(resume_after=resume_after)
     try:
         packages = client.paginated(
@@ -669,7 +696,7 @@ def cleanup(
                 digest_pins.by_package.get(name.casefold(), frozenset())
                 if digest_pins
                 else frozenset()
-            )
+            ) | manifest_pins
             deletable = select_deletable_versions(
                 versions,
                 cutoff=cutoff,
@@ -794,6 +821,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise SystemExit("GHCR_TOKEN is required")
 
     protected_tags: set[str] = set()
+    manifest_digests: set[str] = set()
     for protect_root in args.protect_tags_from:
         if not os.path.isdir(protect_root):
             raise SystemExit(
@@ -809,8 +837,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"{protect_root}; refusing to run with an empty keep-list"
             )
         protected_tags |= found
+        manifest_digests |= deployed_image_digests(protect_root)
     if args.protect_tags_from:
         print(f"Protecting {len(protected_tags)} tags pinned by manifests", flush=True)
+        print(
+            f"Protecting {len(manifest_digests)} digests pinned by manifests",
+            flush=True,
+        )
 
     deadline = time.monotonic() + args.soft_timeout_seconds
     client = GitHubClient(
@@ -841,6 +874,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             dry_run=args.dry_run,
             resume_after=args.resume_after,
             protected_tags=protected_tags,
+            manifest_digests=manifest_digests,
             registry=RegistryClient(token),
             digest_pins=digest_pins,
         )

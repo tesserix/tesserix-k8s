@@ -538,6 +538,25 @@ class DeployedImageTagTests(unittest.TestCase):
 
         self.assertEqual(set(), ghcr_cleanup.deployed_image_tags(self.root))
 
+    def test_collects_digests_pinned_by_charts_in_any_form(self):
+        # roamie-ai pins `digest:` next to the ghcr-remote mirror path, which
+        # the tag keep-list never saw; its images aged out (3 Dec 2026).
+        self.write(
+            "apps/roamie-ai/values.yaml",
+            f"""
+            roamie-agents:
+              repository: asia-south1-docker.pkg.dev/p/ghcr-remote/tesserix/ai-agents-roamie
+              digest: "{digest(1)}"
+            other:
+              image: ghcr.io/tesserix/thing@{digest(2)}
+            """,
+        )
+        self.write("README.md", f"digest: {digest(3)}\n")
+
+        self.assertEqual(
+            {digest(1), digest(2)}, ghcr_cleanup.deployed_image_digests(self.root)
+        )
+
 
 class DockerfilePinTests(unittest.TestCase):
     def setUp(self):
@@ -577,6 +596,18 @@ class DockerfilePinTests(unittest.TestCase):
         deleted = self.run_cleanup(ghcr_cleanup.DigestPins({}))
 
         self.assertTrue({1, 2, 3, 40} <= deleted)
+
+    def test_digest_pinned_by_a_manifest_survives_without_dockerfile_pins(self):
+        client = FakeCleanupClient([{"name": "base-go-builder"}], {"base-go-builder": self.old_versions()})
+        ghcr_cleanup.cleanup(
+            client, org="tesserix", cutoff_delta=dt.timedelta(days=3), keep=3,
+            dry_run=False, registry=FakeRegistry({digest(1): {digest(2), digest(3)}}),
+            manifest_digests={digest(1)}, now=self.now,
+        )
+
+        deleted = {int(path.rsplit("/", 1)[1]) for _m, path in client.deleted}
+        self.assertTrue(deleted.isdisjoint({1, 2, 3}))
+        self.assertIn(40, deleted)
 
     def test_pinned_index_whose_tag_moved_still_keeps_platform_manifests(self):
         versions = self.old_versions()
