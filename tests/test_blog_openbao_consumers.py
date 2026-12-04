@@ -1,5 +1,5 @@
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import yaml
 
@@ -13,7 +13,8 @@ def render_application(name):
     for path in source["helm"].get("valueFiles", []):
         command += ["-f", str(ROOT / source["path"] / path)]
     for parameter in source["helm"].get("parameters", []):
-        command += ["--set-string", parameter["name"] + "=" + parameter["value"]]
+        flag = "--set-string" if parameter.get("forceString", False) else "--set"
+        command += [flag, parameter["name"] + "=" + parameter["value"]]
     return [
         d
         for d in yaml.safe_load_all(
@@ -27,8 +28,10 @@ def render_application(name):
     ]
 
 
-def test_production_blog_and_database_use_openbao_with_unchanged_kubernetes_keys():
+def test_production_blog_uses_openbao_with_unchanged_kubernetes_keys():
     app = render_application("tesserix-blog")
+    deployment = next(doc for doc in app if doc["kind"] == "Deployment")
+    assert deployment["spec"]["replicas"] == 0
     entries = {
         item["secretKey"]: item
         for d in app
@@ -54,31 +57,9 @@ def test_production_blog_and_database_use_openbao_with_unchanged_kubernetes_keys
                 "name": "openbao-blog-production",
                 "kind": "SecretStore",
             }
-    db = render_application("mongodb-blog")
-    secret = next(d for d in db if d["kind"] == "ExternalSecret")
-    assert secret["spec"]["data"] == [
-        {
-            "secretKey": "MONGO_ROOT_PASSWORD",
-            "remoteRef": {
-                "key": "blog/app/blog-mongodb-root-password",
-                "property": "value",
-            },
-        }
-    ]
-    statefulset = next(d for d in db if d["kind"] == "StatefulSet")
-    assert (
-        statefulset["spec"]["volumeClaimTemplates"][0]["spec"]["storageClassName"]
-        == "standard"
-    )
-    assert (
-        statefulset["spec"]["volumeClaimTemplates"][0]["spec"]["resources"]["requests"][
-            "storage"
-        ]
-        == "60Gi"
-    )
 
 
-def test_blog_backup_and_legacy_readers_have_no_remaining_gcp_dependency():
+def test_blog_legacy_reader_has_no_remaining_gcp_dependency():
     docs = list(
         yaml.safe_load_all(
             subprocess.check_output(
@@ -87,13 +68,6 @@ def test_blog_backup_and_legacy_readers_have_no_remaining_gcp_dependency():
         )
     )
     for namespace, name, key, suffix, store in [
-        (
-            "db-backup-and-restore",
-            "mongodb-blog-password",
-            "mongodb-password",
-            "mongodb-root-password",
-            "openbao-blog-production",
-        ),
         (
             "tesserix",
             "blog-identity-bootstrap-client-secrets",
@@ -158,7 +132,7 @@ def test_cutover_settings_are_not_hidden_by_kargo_parameter_ignores():
         "/spec/source/helm/parameters"
         in parent["spec"]["ignoreDifferences"][0]["jsonPointers"]
     )
-    for name in ["tesserix-blog", "mongodb-blog"]:
+    for name in ["tesserix-blog"]:
         app = yaml.safe_load((ROOT / f"argocd/prod/apps/blog/{name}.yaml").read_text())
         helm = app["spec"]["source"]["helm"]
         assert helm.get("valuesObject", {}).get("externalSecrets") == {

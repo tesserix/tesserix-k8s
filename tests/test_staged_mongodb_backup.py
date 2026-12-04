@@ -10,10 +10,22 @@ ROOT = Path(__file__).resolve().parents[1]
 FILES = ROOT / "charts/thirdparty/mongodb-backup/files"
 
 
-def test_blog_backup_separates_dump_from_upload():
-    app = yaml.safe_load(
-        (ROOT / "argocd/prod/infrastructure/mongodb-blog-backup.yaml").read_text()
-    )
+def test_staged_backup_separates_dump_from_upload():
+    values = {
+        "backup": {
+            "enabled": True,
+            "staged": {
+                "enabled": True,
+                "dumpImage": "registry.invalid/library/mongo@sha256:" + "0" * 64,
+                "uploadImage": "registry.invalid/backup-tools@sha256:" + "1" * 64,
+            },
+            "database": {
+                "host": "mongodb.test.svc",
+                "passwordSecretName": "fixture-password",
+            },
+            "gcs": {"bucket": "fixture-backups", "prefix": "fixture"},
+        }
+    }
     documents = list(
         yaml.safe_load_all(
             subprocess.check_output(
@@ -25,7 +37,7 @@ def test_blog_backup_separates_dump_from_upload():
                     "--values",
                     "-",
                 ],
-                input=app["spec"]["source"]["helm"]["values"],
+                input=yaml.safe_dump(values),
                 text=True,
             )
         )
