@@ -352,13 +352,13 @@ def test_child_adoption_uses_metadata_only_and_refuses_other_owners(monkeypatch)
     assert patches == []
 
 
-def test_blog_backup_creates_the_service_account_used_by_its_job():
+def test_remaining_mongodb_backup_uses_the_shared_service_account():
     import subprocess
 
     import yaml
 
     app = yaml.safe_load(
-        (ROOT / "argocd/prod/infrastructure/mongodb-blog-backup.yaml").read_text()
+        (ROOT / "argocd/prod/infrastructure/mongodb-fanzone-backup.yaml").read_text()
     )
     values = app["spec"]["source"]["helm"]["values"]
     docs = list(
@@ -367,7 +367,7 @@ def test_blog_backup_creates_the_service_account_used_by_its_job():
                 [
                     "helm",
                     "template",
-                    "mongodb-blog-backup",
+                    "mongodb-fanzone-backup",
                     str(ROOT / "charts/thirdparty/mongodb-backup"),
                     "--values",
                     "-",
@@ -377,7 +377,19 @@ def test_blog_backup_creates_the_service_account_used_by_its_job():
             )
         )
     )
-    account = next(d for d in docs if d and d["kind"] == "ServiceAccount")
+    shared = yaml.safe_load_all(
+        subprocess.check_output(
+            ["kubectl", "kustomize", str(ROOT / "external-secrets/prod")], text=True
+        )
+    )
+    account = next(
+        d
+        for d in shared
+        if d
+        and d["kind"] == "ServiceAccount"
+        and d["metadata"]["name"] == "postgres-backup"
+        and d["metadata"]["namespace"] == "db-backup-and-restore"
+    )
     cron = next(d for d in docs if d and d["kind"] == "CronJob")
     assert (
         account["metadata"]["name"]
