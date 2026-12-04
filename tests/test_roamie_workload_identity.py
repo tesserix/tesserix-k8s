@@ -90,7 +90,7 @@ def test_mesh_candidate_uses_published_images_and_internal_mcp_origin():
     values = yaml.safe_load((ROOT / "charts/apps/roamie-ai/values.yaml").read_text())
     expected = {
         "roamie-trip-manager": "sha256:8b72090e09eb708681ecf87284c820dc3950de7f42807925966708ff6ff577a4",
-        "roamie-agents": "sha256:1ab509c8efe8816e80e7744a9563cf879cd78f52127c1d55dea8c60a7c4aa7e8",
+        "roamie-agents": "sha256:7b7035503b91c268e2548a1c7cbbd25acebffd917afeb024642a2538b3b2bf6b",
     }
     for name, prefix in [
         ("roamie-trip-manager", "ROAMIE_MANAGER_"),
