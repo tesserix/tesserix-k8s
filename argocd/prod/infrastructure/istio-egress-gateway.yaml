@@ -18,6 +18,16 @@ spec:
     chart: gateway
     targetRevision: 1.31.4
     helm:
+      # resources live in `values` (a string) because Argo drops nulls from
+      # valuesObject, so `cpu: null` there left the chart's 100m request in place.
+      values: |
+        resources:
+          requests:
+            cpu: null
+            memory: 128Mi
+          limits:
+            cpu: null
+            memory: 256Mi
       valuesObject:
         name: istio-egressgateway
         service:
@@ -41,13 +51,6 @@ spec:
             port: 15443
             protocol: TCP
             targetPort: 15443
-        resources:
-          requests:
-            cpu: null
-            memory: 128Mi # 2026-12-05: ~60Mi used; 64Mi kept the memory HPA at 3/3
-          limits:
-            cpu: null
-            memory: 256Mi
         autoscaling:
           enabled: true
           minReplicas: 1

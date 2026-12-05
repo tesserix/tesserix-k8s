@@ -19,6 +19,16 @@ spec:
     targetRevision: 1.31.4
     helm:
       skipSchemaValidation: true
+      # resources live in `values` (a string) because Argo drops nulls from
+      # valuesObject, so `cpu: null` there left the chart's 100m request in place.
+      values: |
+        resources:
+          requests:
+            cpu: null
+            memory: 256Mi
+          limits:
+            cpu: null
+            memory: 1Gi
       valuesObject:
         name: custom-ingressgateway
         revision: ''
@@ -41,13 +51,6 @@ spec:
             port: 443
             protocol: TCP
             targetPort: 443
-        resources:
-          requests:
-            cpu: null
-            memory: 256Mi
-          limits:
-            cpu: null
-            memory: 1Gi
         autoscaling:
           enabled: true
           minReplicas: 2
