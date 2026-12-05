@@ -18,17 +18,10 @@ spec:
     chart: gateway
     targetRevision: 1.31.4
     helm:
-      # resources live in `values` (a string) because Argo drops nulls from
-      # valuesObject, so `cpu: null` there left the chart's 100m request in place.
+      # Whole config is a `values` string, no valuesObject: Argo ignores `values`
+      # when valuesObject is set, and drops nulls from valuesObject, so `cpu: null`
+      # could not cancel the upstream chart's 100m request / 2 CPU limit.
       values: |
-        resources:
-          requests:
-            cpu: null
-            memory: 128Mi
-          limits:
-            cpu: null
-            memory: 256Mi
-      valuesObject:
         name: istio-egressgateway
         service:
           type: ClusterIP
@@ -80,6 +73,13 @@ spec:
         labels:
           app: istio-egressgateway
           istio: egressgateway
+        resources:
+          requests:
+            cpu: null
+            memory: 128Mi
+          limits:
+            cpu: null
+            memory: 256Mi
       releaseName: istio-egress
   destination:
     server: https://kubernetes.default.svc
