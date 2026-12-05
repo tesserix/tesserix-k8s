@@ -24,7 +24,7 @@ spec:
           name: temporal-platform
 
         server:
-          replicaCount: 3
+          replicaCount: 2
           # Ambient DNS capture times out gRPC's optional SRV lookup. The
           # passthrough resolver uses the working Kubernetes A record directly.
           publicClientHostPort: "passthrough:///temporal-frontend.temporal-system.svc.cluster.local:7233"
@@ -101,7 +101,7 @@ spec:
             namespaces:
               create: false
           frontend:
-            replicaCount: 3
+            replicaCount: 2
             service:
               annotations:
                 istio.io/use-waypoint: none
@@ -114,8 +114,10 @@ spec:
               runAsNonRoot: true
               capabilities:
                 drop: ["ALL"]
+            # 2 replicas (2026-12-05 cost trim: pod slots); minAvailable 2 would
+            # block every node drain.
             podDisruptionBudget: &serverPdb
-              minAvailable: 2
+              minAvailable: 1
             topologySpreadConstraints: &serverTopology
               - maxSkew: 1
                 topologyKey: topology.kubernetes.io/zone
@@ -134,7 +136,7 @@ spec:
                     app.kubernetes.io/instance: temporal
                     app.kubernetes.io/component: frontend
           history:
-            replicaCount: 3
+            replicaCount: 2
             containerSecurityContext: *serverSecurityContext
             podDisruptionBudget: *serverPdb
             topologySpreadConstraints:
@@ -155,7 +157,7 @@ spec:
                     app.kubernetes.io/instance: temporal
                     app.kubernetes.io/component: history
           matching:
-            replicaCount: 3
+            replicaCount: 2
             containerSecurityContext: *serverSecurityContext
             podDisruptionBudget: *serverPdb
             topologySpreadConstraints:
@@ -176,7 +178,7 @@ spec:
                     app.kubernetes.io/instance: temporal
                     app.kubernetes.io/component: matching
           worker:
-            replicaCount: 3
+            replicaCount: 2
             deploymentStrategy:
               type: RollingUpdate
               rollingUpdate:

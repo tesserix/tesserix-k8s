@@ -82,7 +82,7 @@ class TemporalPlatformManifestTests(unittest.TestCase):
         values = yaml.safe_load(application["spec"]["source"]["helm"]["values"])
         server = values["server"]
 
-        self.assertEqual(3, server["replicaCount"])
+        self.assertEqual(2, server["replicaCount"])
         self.assertTrue(server["metrics"]["serviceMonitor"]["enabled"])
         self.assertEqual(90, server["terminationGracePeriodSeconds"])
         self.assertFalse(values["serviceAccount"]["create"])
@@ -90,8 +90,8 @@ class TemporalPlatformManifestTests(unittest.TestCase):
 
         for component in ("frontend", "history", "matching", "worker"):
             component_values = server[component]
-            self.assertEqual(3, component_values["replicaCount"])
-            self.assertEqual(2, component_values["podDisruptionBudget"]["minAvailable"])
+            self.assertEqual(2, component_values["replicaCount"])
+            self.assertEqual(1, component_values["podDisruptionBudget"]["minAvailable"])
             topology_keys = {
                 constraint["topologyKey"]
                 for constraint in component_values["topologySpreadConstraints"]
