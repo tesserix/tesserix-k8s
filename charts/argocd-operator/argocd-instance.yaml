@@ -37,14 +37,20 @@ spec:
       operation: 25
       status: 50
     # Request trimmed 2026-12-04 (cost plan Step 4): ~430Mi per shard in use.
+    # CPU request 2026-12-05: the controller bursts to ~1.5 CPU every
+    # reconcile pass; with no request the scheduler packed it onto a busy
+    # node (95%+ CPU). No CPU limit, so bursts stay unthrottled.
     resources:
       limits:
         memory: 3Gi
       requests:
+        cpu: "1"
         memory: 640Mi
+    # Argo CD shards by destination cluster and every app targets
+    # in-cluster, so extra shards sat idle. One replica does all the work.
     sharding:
       enabled: true
-      replicas: 3
+      replicas: 1
   disableAdmin: false
   extraConfig:
     admin.enabled: 'true'
