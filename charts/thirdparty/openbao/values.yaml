@@ -145,17 +145,11 @@ openbao:
           # Declarative, not `POST /v1/sys/audit/file`: 2.6 rejects enabling an
           # audit device over the API. Managed on the active node at start and
           # on SIGHUP, so it must be identical on all three.
-          audit "file" "file" {
-            description = "File audit device on the audit PVC."
-            options {
-              file_path = "/openbao/audit/audit.log"
-            }
-          }
-
-          # A second device, because an audit device that cannot write fails
-          # every request: with only the PVC, a full or read-only volume takes
-          # the cluster down. One device succeeding is enough, and stdout also
-          # lands the trail in Cloud Logging where the PVC never does.
+          #
+          # stdout only, into Cloud Logging. The file device on the audit PVC
+          # was dropped 2026-12-05: nothing rotated it, and it filled the 10Gi
+          # PVC on two nodes and failed every write. The audit PVC is still
+          # mounted (volumeClaimTemplates are immutable) but unused.
           audit "file" "stdout" {
             description = "Audit trail on stdout, for Cloud Logging."
             options {

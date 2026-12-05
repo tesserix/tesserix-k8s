@@ -45,18 +45,6 @@ spec:
             summary: "OpenBao is running below three nodes"
             description: "Fewer than three unsealed nodes for 15 minutes; one more loss costs raft quorum."
 
-        # An audit device that cannot write fails every request. The stdout
-        # device keeps the cluster serving, so this is the warning before the
-        # PVC one would have been the outage.
-        - alert: OpenBaoAuditVolumeFilling
-          expr: kubelet_volume_stats_used_bytes{namespace="{{ .Release.Namespace }}", persistentvolumeclaim=~"audit-openbao-.*"} / kubelet_volume_stats_capacity_bytes{namespace="{{ .Release.Namespace }}", persistentvolumeclaim=~"audit-openbao-.*"} > {{ .Values.alerts.volumeUsedRatio }}
-          for: 30m
-          labels:
-            severity: warning
-          annotations:
-            summary: "OpenBao audit volume is filling"
-            description: "{{`{{ $labels.persistentvolumeclaim }}`}} is over {{ .Values.alerts.volumeUsedRatio }} full. The audit log does not rotate; truncate it or grow the PVC."
-
         - alert: OpenBaoDataVolumeFilling
           expr: kubelet_volume_stats_used_bytes{namespace="{{ .Release.Namespace }}", persistentvolumeclaim=~"data-openbao-.*"} / kubelet_volume_stats_capacity_bytes{namespace="{{ .Release.Namespace }}", persistentvolumeclaim=~"data-openbao-.*"} > {{ .Values.alerts.volumeUsedRatio }}
           for: 30m
