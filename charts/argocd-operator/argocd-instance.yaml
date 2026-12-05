@@ -110,7 +110,9 @@ spec:
     resource.customizations.ignoreResourceUpdates.argoproj.io_Application: "jqPathExpressions:\n  - '.metadata.annotations.\"\
       notified.notifications.argoproj.io\"'\n  - '.metadata.annotations.\"argocd.argoproj.io/refresh\"\
       '\n  - '.operation'\n"
-    timeout.reconciliation: 180s
+    # 600s (was 180s), 2026-12-06: every pass re-polls GitHub and Helm
+    # indexes through Cloud NAT. Kargo promotions trigger their own syncs.
+    timeout.reconciliation: 600s
     url: https://argocd.tesserix.app
   grafana:
     enabled: false
@@ -192,7 +194,9 @@ spec:
     env:
     - name: ARGOCD_EXEC_TIMEOUT
       value: 300s
-    replicas: 3
+    # 2 (was 3), 2026-12-06: one controller shard now; 3 repo-servers
+    # mostly re-fetched the same repos.
+    replicas: 2
     resources:
       limits:
         memory: 1Gi
