@@ -551,6 +551,13 @@ resource "null_resource" "argocd_bootstrap_app" {
     repo_revision          = var.argocd_repo_revision
   }
 
+  # The bootstrap Application was applied once and Argo CD now manages itself.
+  # Trigger changes (the repo moving to the tesserix org, new trigger keys)
+  # would replace this and re-run kubectl apply against the live cluster.
+  lifecycle {
+    ignore_changes = [triggers]
+  }
+
   provisioner "local-exec" {
     environment = {
       KUBE_SERVER         = self.triggers.cluster_server
