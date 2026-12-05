@@ -73,6 +73,17 @@ spec:
                 memory: 256Mi
             accessLogFile: /dev/stdout
             accessLogEncoding: JSON
+          # Waypoints do NOT use global.proxy above; the waypoint template reads
+          # global.waypoint.resources (chart default 100m / 2 CPU). Memory-only,
+          # 2026-12-05: 7 waypoints held 0.7 vCPU of requests at ~5m use.
+          waypoint:
+            resources:
+              requests:
+                cpu: null
+                memory: 128Mi
+              limits:
+                cpu: null
+                memory: 1Gi
 
           # Logging configuration
           logging:

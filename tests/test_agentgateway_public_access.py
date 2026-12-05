@@ -425,7 +425,7 @@ class AgentGatewayPublicAccessTests(unittest.TestCase):
             ["securityContext"]["runAsNonRoot"]
         )
         self.assertEqual(
-            {"memory": "128Mi"}, parameters["spec"]["resources"]["requests"]
+            {"cpu": "0", "memory": "128Mi"}, parameters["spec"]["resources"]["requests"]
         )
         self.assertNotIn("istio", parameters["spec"])
         listeners = {

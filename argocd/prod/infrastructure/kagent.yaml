@@ -27,6 +27,18 @@ spec:
       releaseName: kagent
       values: |
         namespaceOverride: kagent-system
+        # The bundled Postgres keeps running while parked (see below); memory-only
+        # so it holds no CPU reservation (chart default 250m request / 500m limit).
+        database:
+          postgres:
+            bundled:
+              resources:
+                requests:
+                  cpu: null
+                  memory: 256Mi
+                limits:
+                  cpu: null
+                  memory: 512Mi
         # Parked 2026-12-04 (docs/cost-consolidation-plan-2026-12-03.md,
         # Step 3): no kept product calls kagent. Controller, UI and worker
         # pool at 0, built-in agents and tool servers off (their Agent CRs
