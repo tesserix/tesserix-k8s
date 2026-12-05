@@ -1,5 +1,6 @@
 # ArgoCD instance managed by argocd-operator v0.18.0 (Argo CD v3.3.10).
-# Prod-ready HA: redis-ha (3+3 haproxy), controller sharding replicas=3
+# Single redis (HA off 2026-12-05 cost trim: 6 pods; Argo slows for a minute
+# if it restarts, sites unaffected), controller sharding replicas=3
 # (consistent-hashing), repo replicas=3, server replicas=2. Memory-only
 # resources (no CPU limits/requests). SSO = Dex/GitHub + local admin fallback.
 # resourceTrackingMethod=annotation (matches the 217 existing Applications).
@@ -112,7 +113,7 @@ spec:
     route:
       enabled: false
   ha:
-    enabled: true
+    enabled: false
     # Request trimmed 2026-12-04 (cost plan Step 4): redis/sentinel/haproxy
     # use ~5-80Mi each.
     resources:

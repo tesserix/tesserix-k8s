@@ -31,7 +31,7 @@ gateway:
   # Which namespaces' HTTPRoutes may attach. The route-sync writes routes into
   # this same namespace, so "Same" is sufficient and tightest.
   allowedRoutesFrom: Same
-  replicas: 2
+  replicas: 1 # 2026-12-05 cost trim: pod slots
   resources:
     requests:
       memory: 128Mi
@@ -74,7 +74,7 @@ ui:
   upstream: http://agentregistry.agentregistry-system.svc.cluster.local:12121
   oauth2Proxy:
     name: mcp-gateway-ui-oauth2-proxy
-    replicas: 2
+    replicas: 1 # 2026-12-05 cost trim: pod slots
     image:
       repository: quay.io/oauth2-proxy/oauth2-proxy
       digest: sha256:f6a4aa83a27e316114bf79664302b1ffb2cc8ce697fb479273af4feb3fb16fe3
@@ -201,7 +201,7 @@ externalSecret:
 controller:
   enabled: true
   mode: active
-  replicas: 2
+  replicas: 1 # 2026-12-05 cost trim: pod slots (leader-elected; one active anyway)
   image:
     repository: asia-south1-docker.pkg.dev/tesseracthub-480811/global/agentic-registry
     # main-4285ea2; stateless HTTP pass-through from agentic-registry #114.
