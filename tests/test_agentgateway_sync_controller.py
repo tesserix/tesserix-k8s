@@ -39,7 +39,7 @@ class AgentGatewaySyncControllerTests(unittest.TestCase):
         container = pod["containers"][0]
         env = {item["name"]: item for item in container["env"]}
 
-        self.assertEqual(2, deployment["spec"]["replicas"])
+        self.assertEqual(1, deployment["spec"]["replicas"])
         self.assertEqual("agentgateway-route-sync", pod["serviceAccountName"])
         self.assertEqual(["/app/agentgateway-sync"], container["command"])
         self.assertRegex(
@@ -71,7 +71,7 @@ class AgentGatewaySyncControllerTests(unittest.TestCase):
             {"kubernetes.io/hostname", "topology.kubernetes.io/zone"},
             {constraint["topologyKey"] for constraint in pod["topologySpreadConstraints"]},
         )
-        self.assertEqual(1, resource(documents, "PodDisruptionBudget", "agentgateway-route-sync-controller")["spec"]["minAvailable"])
+        self.assertEqual(1, resource(documents, "PodDisruptionBudget", "agentgateway-route-sync-controller")["spec"]["maxUnavailable"])
         self.assertFalse(resource(documents, "CronJob", "agentgateway-route-sync")["spec"]["suspend"])
 
         role = resource(documents, "Role", "agentgateway-route-sync")

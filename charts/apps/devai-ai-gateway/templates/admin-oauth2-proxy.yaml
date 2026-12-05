@@ -186,7 +186,7 @@ metadata:
     {{- include "devai-ai-gateway.labels" . | nindent 4 }}
     app.kubernetes.io/component: admin-ui-auth
 spec:
-  minAvailable: 1
+  maxUnavailable: 1 # = minAvailable 1 at 2 replicas; does not block drains at 1
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ $oauth.name }}

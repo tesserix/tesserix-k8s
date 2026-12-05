@@ -415,10 +415,10 @@ class AgentGatewayPublicAccessTests(unittest.TestCase):
         )
         self.assertEqual("ClusterIP", parameters["spec"]["service"]["spec"]["type"])
         self.assertNotIn("sessionAffinity", parameters["spec"]["service"]["spec"])
-        self.assertEqual(2, parameters["spec"]["deployment"]["spec"]["replicas"])
+        self.assertEqual(1, parameters["spec"]["deployment"]["spec"]["replicas"])
         self.assertEqual(
             1,
-            parameters["spec"]["podDisruptionBudget"]["spec"]["minAvailable"],
+            parameters["spec"]["podDisruptionBudget"]["spec"]["maxUnavailable"],
         )
         self.assertTrue(
             parameters["spec"]["deployment"]["spec"]["template"]["spec"]
@@ -546,8 +546,8 @@ class AgentGatewayPublicAccessTests(unittest.TestCase):
         pdb = resource(documents, "PodDisruptionBudget", name)
         network_policy = resource(documents, "NetworkPolicy", name)
 
-        self.assertEqual(2, deployment["spec"]["replicas"])
-        self.assertEqual(1, pdb["spec"]["minAvailable"])
+        self.assertEqual(1, deployment["spec"]["replicas"])
+        self.assertEqual(1, pdb["spec"]["maxUnavailable"])
         self.assertEqual("ClusterIP", service["spec"]["type"])
         self.assertEqual(4180, service["spec"]["ports"][0]["port"])
         container = deployment["spec"]["template"]["spec"]["containers"][0]
@@ -621,7 +621,7 @@ class AgentGatewayPublicAccessTests(unittest.TestCase):
             admin_service["spec"]["selector"],
         )
 
-        self.assertEqual(2, deployment["spec"]["replicas"])
+        self.assertEqual(1, deployment["spec"]["replicas"])
         self.assertEqual("ClusterIP", service["spec"]["type"])
         args = deployment["spec"]["template"]["spec"]["containers"][0]["args"]
         self.assertIn(f"--oidc-issuer-url={ISSUER}", args)
@@ -709,9 +709,9 @@ class AgentGatewayPublicAccessTests(unittest.TestCase):
         )
         config = resource(documents, "ConfigMap", "agentgateway-ratelimit")
 
-        self.assertEqual(2, deployment["spec"]["replicas"])
+        self.assertEqual(1, deployment["spec"]["replicas"])
         self.assertEqual("ClusterIP", service["spec"]["type"])
-        self.assertEqual(1, pdb["spec"]["minAvailable"])
+        self.assertEqual(1, pdb["spec"]["maxUnavailable"])
         container = deployment["spec"]["template"]["spec"]["containers"][0]
         self.assertIn("@sha256:", container["image"])
         env = {item["name"]: item["value"] for item in container["env"]}

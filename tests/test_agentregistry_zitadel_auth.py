@@ -112,8 +112,8 @@ class AgentRegistryZitadelAuthTests(unittest.TestCase):
             registry_env["AUTH_CLI_CLIENT_ID"]["valueFrom"]["secretKeyRef"],
         )
 
-        self.assertEqual(2, proxy["spec"]["replicas"])
-        self.assertEqual(1, pdb["spec"]["minAvailable"])
+        self.assertEqual(1, proxy["spec"]["replicas"])
+        self.assertEqual(1, pdb["spec"]["maxUnavailable"])
         self.assertEqual("ClusterIP", service["spec"]["type"])
         self.assertEqual(4180, service["spec"]["ports"][0]["port"])
         container = proxy["spec"]["template"]["spec"]["containers"][0]
