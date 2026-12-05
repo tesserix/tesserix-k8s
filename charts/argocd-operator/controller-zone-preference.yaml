@@ -1,0 +1,43 @@
+# Prefer zone c for the application controller. It bursts to ~1.5 CPU on
+# every reconcile pass and, with most pods reserving no CPU, the scheduler
+# kept placing it on the busiest node. The operator's ArgoCD CR has no
+# per-component affinity (nodePlacement is a hard selector for every
+# component) and it rewrites the StatefulSet, so the preference is added
+# to the pod at admission instead.
+#
+# Preferred, not required: if zone c is full or gone the pod schedules
+# anywhere. failurePolicy Ignore: a Kyverno outage never blocks the
+# controller from starting.
+apiVersion: kyverno.io/v1
+kind: Policy
+metadata:
+  name: argocd-controller-zone-preference
+  namespace: argocd
+spec:
+  background: false
+  failurePolicy: Ignore
+  rules:
+    - name: prefer-zone-c
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              operations:
+                - CREATE
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: argocd-application-controller
+      mutate:
+        patchStrategicMerge:
+          spec:
+            affinity:
+              nodeAffinity:
+                preferredDuringSchedulingIgnoredDuringExecution:
+                  - weight: 100
+                    preference:
+                      matchExpressions:
+                        - key: topology.kubernetes.io/zone
+                          operator: In
+                          values:
+                            - asia-south1-c
