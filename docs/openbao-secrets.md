@@ -240,12 +240,12 @@ it can read every namespace can request — which is why its policy stops at
   reached by `kubectl port-forward`.
 - Read-only root filesystem, all capabilities dropped, non-root, seccomp
   `RuntimeDefault`.
-- Two audit devices: one on its own PVC at `/openbao/audit/audit.log`, one on
-  stdout for Cloud Logging. Both are `audit "file"` stanzas in the server
-  config — 2.6 rejects `POST /v1/sys/audit/file`, so neither can be enabled from
-  the bootstrap Job. The second device is not redundancy for its own sake: an
-  audit device that cannot write fails every request, and one device succeeding
-  is enough, so a full or read-only PVC no longer takes the cluster down.
+- One audit device, on stdout for Cloud Logging, declared as an `audit "file"`
+  stanza in the server config (2.6 rejects `POST /v1/sys/audit/file`, so it
+  cannot be enabled from the bootstrap Job). A second device on the audit PVC
+  was dropped on 2026-12-05: nothing rotated it, and it filled the PVC on two
+  nodes. With stdout the only device, a failure to write stdout fails every
+  request; Cloud Logging keeps it for the `_Default` bucket's 30 days.
 - `max_lease_ttl = "24h"` caps any token a role asks too much for; the console's
   periodic grant tokens are exempt by design.
 - `priorityClassName: tesserix-platform-critical`, declared by the
