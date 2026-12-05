@@ -35,16 +35,17 @@ spec:
   # The operator owns/reconciles all rendered workloads; Argo only ensures
   # the CR matches Git. Ignore operator-injected spec defaults so the app
   # stays Synced rather than flapping on fields the operator fills in.
+  # controller/repo/ha resources are NOT ignored: with
+  # RespectIgnoreDifferences an ignored field is never applied, which is why
+  # the 2026-12-04 request trim (#1766) never reached the live CR. Live
+  # matched git for them, so the operator does not rewrite these.
   ignoreDifferences:
     - group: argoproj.io
       kind: ArgoCD
       name: argocd
       jsonPointers:
-        - /spec/controller/resources
-        - /spec/repo/resources
         - /spec/server/resources
         - /spec/redis/resources
-        - /spec/ha/resources
   syncPolicy:
     automated:
       selfHeal: false  # manual: self-referential app, avoid auto-sync fighting the operator

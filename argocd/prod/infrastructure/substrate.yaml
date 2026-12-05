@@ -34,6 +34,12 @@ spec:
             # ActorTemplateNotReady. Value = this cluster's issuer
             # (kubectl get --raw /.well-known/openid-configuration).
             issuer: https://container.googleapis.com/v1/projects/tesseracthub-480811/locations/asia-south1/clusters/tesseract-prod-in-gke
+        # Parked 2026-12-05 (cost plan Step 3): kagent, the only user, is
+        # parked. The chart hard-codes 1 replica for its Deployments, so only
+        # Valkey can go to 0; its PVCs stay. Set back to 6 to restore (and
+        # re-enable valkeySelfHeal in substrate-ops).
+        valkey:
+          replicas: 0
   destination:
     server: https://kubernetes.default.svc
     namespace: ate-system
