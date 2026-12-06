@@ -121,12 +121,16 @@ resource "google_container_cluster" "primary" {
   }
 
   # Logging and monitoring (legacy fields)
-  logging_service    = var.enable_logging ? var.logging_service : "none"
-  monitoring_service = var.enable_monitoring ? var.monitoring_service : "none"
+  logging_service = var.enable_logging ? var.logging_service : "none"
+  # Always on: GKE system metrics are free and are the only signal left while
+  # Prometheus is parked (docs/monitoring-cost-park-2026-10-04.md). The
+  # 14-uptime-monitoring alerts on node, restart and disk-fill read them.
+  monitoring_service = var.monitoring_service
 
   # Modern monitoring config (controls Managed Prometheus)
   monitoring_config {
-    enable_components = var.enable_monitoring ? ["SYSTEM_COMPONENTS", "DAEMONSET", "DEPLOYMENT", "STATEFULSET", "STORAGE", "HPA", "POD", "CADVISOR", "KUBELET"] : []
+    # enable_monitoring adds the billed kube-state, cAdvisor and kubelet sets.
+    enable_components = var.enable_monitoring ? ["SYSTEM_COMPONENTS", "DAEMONSET", "DEPLOYMENT", "STATEFULSET", "STORAGE", "HPA", "POD", "CADVISOR", "KUBELET"] : ["SYSTEM_COMPONENTS"]
     managed_prometheus {
       enabled = var.enable_managed_prometheus
     }
