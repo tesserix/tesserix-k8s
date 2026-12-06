@@ -42,6 +42,8 @@ locals {
     "roles/iam.serviceAccountUser",
     "roles/iam.roleAdmin",
     "roles/identityplatform.admin",
+    # 14-uptime-monitoring creates uptime checks and alert policies (granted by hand 2026-12-06).
+    "roles/monitoring.editor",
     "roles/pubsub.admin",
     "roles/resourcemanager.projectIamAdmin",
     "roles/run.admin",
