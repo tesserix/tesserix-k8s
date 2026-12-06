@@ -33,9 +33,9 @@
 # zones API) and standalone Health Checks need Pro or above.
 #
 # COST: the free tier covers 1M check executions per month, counted once per
-# probe region (six). Seven endpoints at 120s is ~0.91M/month, inside it. At
-# 60s it would be ~1.81M, about US$240/month over the allotment, which is why
-# the period below is 120s. Adding an endpoint needs this sum redone.
+# probe region (six). Seven endpoints at 300s is ~0.36M/month, inside it. GCP
+# allows only 60/300/600/900s, and 60s would be ~1.81M, about US$240/month over
+# the allotment. Adding an endpoint needs this sum redone.
 # =============================================================================
 
 locals {
@@ -55,10 +55,10 @@ resource "google_monitoring_uptime_check_config" "public" {
   project      = var.project_id
   display_name = "public-${each.key}"
 
-  # The 2026-09-21 failure was intermittent (roughly a third of requests), so
-  # the cadence must stay short. 120s still gives each region two samples per
-  # 5-minute alert window and keeps the stack in the free tier (see COST).
-  period  = "120s"
+  # shortcut: 300s samples each region once per 5-minute alert window, so an
+  # intermittent failure like 2026-09-21 (about a third of requests) can be
+  # missed for a while. 60s catches it but costs ~US$240/month (see COST).
+  period  = "300s"
   timeout = "10s"
 
   http_check {
