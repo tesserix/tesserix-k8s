@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 const schema = JSON.parse(await readFile(new URL('../charts/apps/onboarding-service/files/helivanta-catalogue.schema.json',import.meta.url)));
 const moduleURL=new URL('../charts/thirdparty/growthbook/files/helivanta-catalogue.mjs',import.meta.url).href;
-test('actual reconciler entry consumes mounted catalogue and creates only disabled features',()=>{
+test('actual reconciler entry consumes mounted catalogue and enables only release-eligible defaults in production',()=>{
  const program=`
  import assert from 'node:assert/strict';
  import fs from 'node:fs/promises';
@@ -35,7 +35,7 @@ test('actual reconciler entry consumes mounted catalogue and creates only disabl
     else if(path==='/feature'&&options.method==='GET')result={features:[]};
     else if(path==='/feature'&&options.method==='POST'){
      writes++;const body=JSON.parse(options.body);
-     assert.equal(body.id,'helivanta.release.team_accounts');assert.equal(body.defaultValue,'false');assert.deepEqual(body.rules,[]);
+     assert.equal(body.id,'helivanta.release.team_accounts');assert.equal(body.defaultValue,'false');assert.deepEqual(body.rules,[{type:'force',value:'true',allEnvironments:false,environments:['production'],enabled:true}]);
     }else throw new Error('unexpected provider operation');
    }
   }
