@@ -11,6 +11,11 @@ variable "region" {
   default     = "asia-south1"
 }
 
+variable "cluster_name" {
+  description = "GKE cluster the cluster-health alerts watch (from the shared tfvars)"
+  type        = string
+}
+
 variable "environment" {
   description = "Environment name"
   type        = string
@@ -109,6 +114,12 @@ variable "monitored_endpoints" {
     auth = {
       host = "auth.tesserix.app"
       path = "/.well-known/openid-configuration"
+    }
+    # The mark8ly API, which every storefront and the admin call. /health
+    # answered 200 {"status":"ok"} on 2026-12-06.
+    mark8ly-api = {
+      host = "api.mark8ly.com"
+      path = "/health"
     }
   }
 }

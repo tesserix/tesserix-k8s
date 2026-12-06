@@ -175,7 +175,7 @@ variable "enable_logging" {
 }
 
 variable "enable_monitoring" {
-  description = "Enable Google Cloud Monitoring"
+  description = "Add the billed workload metric sets (kube-state, cAdvisor, kubelet). Free system metrics are always on."
   type        = bool
   default     = true
 }
