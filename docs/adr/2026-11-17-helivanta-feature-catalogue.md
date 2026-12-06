@@ -152,3 +152,29 @@ checks and authenticated live acceptance remain application release gates.
 The preceding catalogue repair merged in #1720. Its live scheduled job created
 one disabled stocktake definition and preserved 23 existing definitions; subsequent
 runs preserved all 24. This candidate does not itself enable that definition.
+
+## Production release defaults (2026-12-06)
+
+The product owner now requires completed deployed retail features to be enabled
+by default. This supersedes the default-off creation policy above for new
+release-eligible definitions created by the chart catalogue job. After exact
+released-contract parity and dependency validation, an absent eligible definition
+receives one unconditional production-only true rule. Its global default remains
+false. Pilot-only and unreleased definitions still start disabled; they need
+completed acceptance before general release eligibility.
+
+Existing definitions, including explicit Console disables and historical default-off
+entries, remain untouched. Eligibility promotion alone cannot distinguish an
+operator override from an old default. Reconcile existing settings through the
+Console's attributable command workflow before claiming this policy is satisfied
+for the current production release. Manual missing-definition creation in Console
+also remains a separate owner change. This chart change alone does not complete
+release activation, live pharmacy acceptance or the broader retail product.
+
+The reconciler continues to preflight the entire provider response before writes,
+create by unique feature ID, recover a lost create response on the next read and
+preserve current definitions on retries. No provider update or deletion is added.
+Tests cover eligible defaults, pilot/unreleased defaults, preserved explicit
+operator disables, eligibility promotion without overwrite, parity refusal and
+lost-response recovery. Production rollout and actual evaluated UI/API evidence
+remain required; local fixtures do not establish them.

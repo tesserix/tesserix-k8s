@@ -70,8 +70,9 @@ export async function reconcileCatalogue(request, catalogue, released, schema, p
     if (current.has(id)) continue;
     // Provider IDs are unique: a lost response is recovered by the next read, never an overwrite.
     await request('POST','/feature',{
-      id,project,valueType:'boolean',defaultValue:'false',description:'Helivanta deployment catalogue; activation managed in Tesserix console',
-      tags:['helivanta','release'],environmentSettings:{production:{enabled:true}},rules:[],
+      id,project,valueType:'boolean',defaultValue:'false',description:'Helivanta deployment catalogue; released defaults enabled in production, overrides managed in Tesserix console',
+      tags:['helivanta','release'],environmentSettings:{production:{enabled:true}},
+      rules:definition.eligible ? [{type:'force',value:'true',allEnvironments:false,environments:['production'],enabled:true}] : [],
     });
     created++;
   }

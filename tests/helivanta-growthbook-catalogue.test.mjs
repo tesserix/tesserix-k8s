@@ -12,18 +12,18 @@ test('rejects malformed and unreviewed catalogues before provider calls',async()
  await assert.rejects(reconcileCatalogue(async()=>{calls++;},catalogue,{...catalogue,policy_version:'different'},schema,'prj-helivanta'));
  assert.equal(calls,0);
 });
-test('creates default-off flags once and preserves existing console values',async()=>{
+test('creates production-enabled eligible flags once and preserves explicit console disables',async()=>{
  const features=[];const writes=[];
  const request=async(method,path,body)=>{
   if(method==='GET')return {features,hasMore:false};
   writes.push(body);features.push({...body,dateUpdated:'2026-11-17T00:00:00Z'});return {feature:features.at(-1)};
  };
  const result=await reconcileCatalogue(request,catalogue,catalogue,schema,'prj-helivanta');
- assert.equal(result.created,1);assert.equal(writes[0].defaultValue,'false');assert.deepEqual(writes[0].rules,[]);
- features[0].rules=[{type:'force',value:'true',allEnvironments:false,environments:['production'],enabled:true}];
+ assert.equal(result.created,1);assert.equal(writes[0].defaultValue,'false');assert.deepEqual(writes[0].rules,[{type:'force',value:'true',allEnvironments:false,environments:['production'],enabled:true}]);
+ features[0].rules=[{type:'force',value:'false',allEnvironments:false,environments:['production'],enabled:true}];
  await reconcileCatalogue(request,catalogue,catalogue,schema,'prj-helivanta');
  assert.equal(writes.length,1);
- assert.equal(features[0].rules[0].value,'true');
+ assert.equal(features[0].rules[0].value,'false');
 });
 test('preflights all existing definitions before any create',async()=>{
  const config={...catalogue,capabilities:[...catalogue.capabilities,{key:'staff_core',owner:'workforce',eligible:true,dependencies:['team_accounts']}]};
@@ -53,4 +53,21 @@ test('pilot metadata is reviewed and cannot silently expand dependency eligibili
  let calls=0;
  await assert.rejects(reconcileCatalogue(async()=>{calls++;},pilot,released,schema,'prj-helivanta'),/differs from deployed/);
  assert.equal(calls,0);
+});
+
+test('keeps incomplete and pilot-only definitions off and never promotes existing defaults',async()=>{
+ const config={...catalogue,capabilities:[...catalogue.capabilities,
+  {key:'pharmacy_catalogue',owner:'pharmacy',eligible:false,pilot_eligible:true,dependencies:[]},
+  {key:'unreleased',owner:'platform',eligible:false,dependencies:[]}]};
+ const features=[];
+ const request=async(method,path,body)=>{
+  if(method==='GET')return {features,hasMore:false};
+  features.push(body);return {feature:body};
+ };
+ await reconcileCatalogue(request,config,config,schema,'prj-helivanta');
+ assert.deepEqual(features.slice(1).map(feature=>feature.rules),[[],[]]);
+ const promoted=structuredClone(config);promoted.capabilities[1].eligible=true;
+ await reconcileCatalogue(request,promoted,promoted,schema,'prj-helivanta');
+ assert.deepEqual(features[1].rules,[]);
+ assert.equal(features.length,3);
 });
