@@ -55,7 +55,12 @@ class CatalogueChartTests(unittest.TestCase):
         )
         catalogue = json.loads(config["data"]["catalogue.json"])
         definitions = {row["key"]: row for row in catalogue["capabilities"]}
-        self.assertEqual(catalogue["policy_version"], "2026-12-07.pharmacy-catalogue-proposals.v1")
+        self.assertEqual(catalogue["policy_version"], "2026-12-08.pharmacy-catalogue-identity.v1")
+        self.assertEqual(len(definitions), 29)
+        self.assertEqual(definitions.get("pharmacy_catalogue_identity"), {
+            "key": "pharmacy_catalogue_identity", "owner": "pharmacy", "eligible": False,
+            "dependencies": ["pharmacy_catalogue_proposals"],
+        })
         self.assertEqual(definitions.get("pharmacy_stocktake"), {
             "key": "pharmacy_stocktake", "owner": "pharmacy", "eligible": True,
             "dependencies": ["pharmacy_setup"],
