@@ -174,3 +174,26 @@ The updated rendered-ConfigMap regression first failed against the old policy,
 then passed after the canonical sync. All four focused Helm-render/schema/no-token
 checks and five fake-provider catalogue unit checks pass. Canonical sync/check and
 diff whitespace checks pass. No local application or container runtime was started.
+
+## Catalogue identity policy coordination
+
+Helivanta candidate25207c66 adds `pharmacy_catalogue_identity` under policy
+`2026-12-08.pharmacy-catalogue-identity.v1`. The generated chart mirrors its29-key
+contract. Identity depends on Catalogue proposals and remains production/pilot
+ineligible; this change cannot enable identity work. All28 predecessor definitions
+remain byte-for-byte equivalent after parsing. Existing desired values and command
+history remain owned by Console, and the reconciler creates missing definitions
+disabled only after deployed application/contract parity succeeds.
+
+Merge this chart in coordination with the paired API/shell application release.
+An old running application will refuse the new catalogue epoch before any provider
+write; investigate that expected mismatch rather than editing provider values.
+After the matching application is healthy, verify scheduled reconciliation creates
+only the disabled identity definition, preserves existing values, and still exposes
+the released proposal page. Old browser clients must reload to the new policy.
+
+The rendered-policy regression failed against the predecessor epoch and passed
+after canonical regeneration. All four focused render/schema/reconciler checks and
+canonical sync/check pass. This is configuration evidence, not a production rollout
+or migration result. The application release retains its own protected checks,
+signed-image, migration and live acceptance gates.
