@@ -152,3 +152,25 @@ checks and authenticated live acceptance remain application release gates.
 The preceding catalogue repair merged in #1720. Its live scheduled job created
 one disabled stocktake definition and preserved 23 existing definitions; subsequent
 runs preserved all 24. This candidate does not itself enable that definition.
+
+## Catalogue proposals release
+
+The user-requested Helivanta proposal release adds only
+`pharmacy_catalogue_proposals`, dependent on `pharmacy_setup`, in policy
+`2026-12-07.pharmacy-catalogue-proposals.v1`. The dedicated workspace prepares
+private sources/previews and retains reasoned row proposals under existing current
+permissions and exact outlet/actor admission. Catalogue, Stock, counter and other
+existing capabilities retain their prior eligibility, dependencies and desired
+values. The application source is Helivanta85fd1c81; actual hosted owner/route and
+release checks are recorded in its proposal implementation journal.
+
+This generated catalogue changes no provider value. A matching deployed Helivanta
+contract is required before the standard reconciler creates the one absent flag
+disabled. Enabling it is the separately user-authorized audited Console operation.
+No credential, role, licence, source data, product/stock effect or new database
+migration is introduced by this chart change.
+
+The updated rendered-ConfigMap regression first failed against the old policy,
+then passed after the canonical sync. All four focused Helm-render/schema/no-token
+checks and five fake-provider catalogue unit checks pass. Canonical sync/check and
+diff whitespace checks pass. No local application or container runtime was started.
