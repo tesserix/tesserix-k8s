@@ -95,10 +95,6 @@ variable "monitored_endpoints" {
     fe3dr = {
       host = "fe3dr.com"
     }
-    helivanta = {
-      host                  = "helivanta.app"
-      expected_status_class = "STATUS_CLASS_3XX"
-    }
     # The Zitadel IdP. Added after the 2026-09-24 Cloudflare APAC incident,
     # during which auth.tesserix.app served the login UI as a blank page with
     # 10-90s stalls and intermittent 520/525 for anyone entering at an affected
