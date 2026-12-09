@@ -335,7 +335,7 @@ def test_upload_acceptance_requires_the_processing_runtime():
 
 
 def test_production_activation_uses_the_dedicated_worker_identity():
-    applications = ROOT / "argocd/prod/apps/helivanta"
+    applications = ROOT / "retired/helivanta-gke-20261209"
     api = yaml.safe_load((applications / "helivanta-api.yaml").read_text())
     settings = api["spec"]["source"]["helm"].get("valuesObject", {})
     assert settings.get("documents", {}).get("enabled") is True

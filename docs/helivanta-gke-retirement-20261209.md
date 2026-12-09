@@ -22,3 +22,22 @@ removes dedicated tunnel/recovery/token-review consumers and excludes Helivanta
 from Kargo generation. Parent removal and residual namespace/PV cleanup follow
 only after child pruning. The final deletion record must distinguish GCP
 soft-delete/key/log retention from active resources actually removed.
+
+Initial GitOps retirement merged as `d8533e91` (PR #1793); Kargo infra
+promotions retired as `b0524a4`. Twenty-five affected historical manifest
+checks pass after relocating fixtures outside the active reconciliation tree.
+Repository Tests initially failed fetching the upstream Istio index (HTTP 502);
+the catalogue contract initially failed on its moved manifest path, now corrected.
+
+All three dedicated namespaces and the product workloads are now gone. CNPG
+had `Delete=false`, so its approved deletion and residual namespaces were
+explicitly completed after GitOps stopped managing them. The parent inventory
+is now unregistered to prevent re-creation.
+
+The four private-file buckets reject the human owner's metadata/IAM reads.
+An initial local files plan was incomplete due to those 403 errors and MUST
+NOT be applied; its partial change summary is not an accepted plan. The
+separate backup target plan succeeded and selected exactly nine product
+resources. Terraform source removes product provisioning while preserving the
+project-wide storage DATA_READ/DATA_WRITE audit setting used by other products.
+Historical module fixtures and tests remain archived outside deployed stacks.

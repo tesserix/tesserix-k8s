@@ -159,7 +159,7 @@ if __name__ == "__main__":
 
 def test_activation_intent_enables_only_the_dedicated_catalogue_reconciler():
     app = yaml.safe_load(
-        (ROOT / "argocd/prod/apps/helivanta/helivanta-growthbook.yaml").read_text()
+        (ROOT / "retired/helivanta-gke-20261209/helivanta-growthbook.yaml").read_text()
     )
     values = yaml.safe_load(app["spec"]["source"]["helm"]["values"])
     assert values.get("helivantaCatalogue", {}).get("enabled") is True

@@ -12,7 +12,7 @@ PG_DIGEST = "sha256:99be063781d171d3971089b49c992706bdab9ccbd2b57cdf126c7542773a
 
 def production_rows(application):
     app = yaml.safe_load(
-        (ROOT / f"argocd/prod/apps/helivanta/{application}.yaml").read_text()
+        (ROOT / f"retired/helivanta-gke-20261209/{application}.yaml").read_text()
     )
     source = app["spec"]["source"]
     helm = source["helm"]
