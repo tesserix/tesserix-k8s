@@ -44,7 +44,7 @@ def test_promoted_applications_have_the_single_source_the_stage_pins():
 
 def test_parent_keeps_the_revision_kargo_pinned_only_on_promoted_applications():
     parent = yaml.safe_load(
-        (ROOT / "argocd/prod/apps/helivanta-app-of-apps.yaml").read_text()
+        (ROOT / "retired/helivanta-gke-20261209/helivanta-app-of-apps.yaml").read_text()
     )
     assert "RespectIgnoreDifferences=true" in parent["spec"]["syncPolicy"]["syncOptions"]
     rules = revision_ignores(parent)

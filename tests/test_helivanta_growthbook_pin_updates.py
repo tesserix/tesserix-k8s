@@ -21,7 +21,7 @@ def test_kargo_scalar_updates_cannot_truncate_inline_parameter_mappings():
 
 
 def test_parent_reconciles_growthbook_pins_and_preserves_workload_overrides():
-    parent = yaml.safe_load((ROOT / "argocd/prod/apps/helivanta-app-of-apps.yaml").read_text())
+    parent = yaml.safe_load((ROOT / "retired/helivanta-gke-20261209/helivanta-app-of-apps.yaml").read_text())
     rules = parent["spec"]["ignoreDifferences"]
     for name in ("helivanta-growthbook", "helivanta-api", "helivanta-global-api", "helivanta-shell"):
         app = {"metadata": {"name": name}, "spec": {"source": {"helm": {"parameters": [{"name": "image.tag", "value": "promoted"}]}}}}
