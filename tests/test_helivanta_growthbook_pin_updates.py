@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_kargo_scalar_updates_cannot_truncate_inline_parameter_mappings():
-    source = (ROOT / "argocd/prod/apps/helivanta/helivanta-growthbook.yaml").read_text()
+    source = (ROOT / "retired/helivanta-gke-20261209/helivanta-growthbook.yaml").read_text()
     document = yaml.compose(source)
     def field(node, name):
         return next(value for key, value in node.value if key.value == name)

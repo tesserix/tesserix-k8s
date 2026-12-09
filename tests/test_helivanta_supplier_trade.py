@@ -177,7 +177,7 @@ def test_production_pairs_owner_and_gateway_without_static_credentials():
     deployed = {}
     for chart in ["helivanta-api", "helivanta-global-api"]:
         app = yaml.safe_load(
-            (ROOT / f"argocd/prod/apps/helivanta/{chart}.yaml").read_text()
+            (ROOT / f"retired/helivanta-gke-20261209/{chart}.yaml").read_text()
         )
         settings = app["spec"]["source"]["helm"]["valuesObject"]
         assert settings["supplierTrade"]["enabled"] is True

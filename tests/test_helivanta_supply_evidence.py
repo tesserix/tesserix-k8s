@@ -152,7 +152,7 @@ def test_supply_credential_reader_is_exact_and_clinical_worker_is_preserved() ->
 
 def test_production_supply_login_uses_the_separate_secret_without_inheritance() -> None:
     application = yaml.safe_load(
-        (ROOT / "argocd/prod/apps/helivanta/helivanta-postgres.yaml").read_text()
+        (ROOT / "retired/helivanta-gke-20261209/helivanta-postgres.yaml").read_text()
     )
     resources = list(
         yaml.safe_load_all(

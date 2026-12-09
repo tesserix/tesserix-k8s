@@ -22,3 +22,9 @@ removes dedicated tunnel/recovery/token-review consumers and excludes Helivanta
 from Kargo generation. Parent removal and residual namespace/PV cleanup follow
 only after child pruning. The final deletion record must distinguish GCP
 soft-delete/key/log retention from active resources actually removed.
+
+Initial GitOps retirement merged as `d8533e91` (PR #1793); Kargo infra
+promotions retired as `b0524a4`. Twenty-five affected historical manifest
+checks pass after relocating fixtures outside the active reconciliation tree.
+Repository Tests initially failed fetching the upstream Istio index (HTTP 502);
+the catalogue contract initially failed on its moved manifest path, now corrected.

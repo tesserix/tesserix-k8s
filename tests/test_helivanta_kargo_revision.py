@@ -8,7 +8,7 @@ STAGE = "kargo-helivanta:prod"
 
 
 def applications():
-    for path in sorted((ROOT / "argocd/prod/apps/helivanta").glob("helivanta-*.yaml")):
+    for path in sorted((ROOT / "retired/helivanta-gke-20261209").glob("helivanta-*.yaml")):
         yield yaml.safe_load(path.read_text())
 
 

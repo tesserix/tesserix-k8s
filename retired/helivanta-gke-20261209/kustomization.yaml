@@ -1,0 +1,41 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - helivanta-growthbook.yaml
+  - helivanta-namespace.yaml
+  # The namespace lock first, so nothing runs unprotected even briefly.
+  - helivanta-network-policies.yaml
+  # Compute governance alongside the namespace lock — same sync-wave, so a
+  # ResourceQuota/LimitRange exists before anything else in the namespace is
+  # admitted.
+  - helivanta-resource-quota.yaml
+  # CNPG first, then the schema (grants + the openfga database).
+  - helivanta-postgres.yaml
+  - helivanta-db-schema-bootstrap.yaml
+  # The broker, then the authorization engine. Both before slice 1b's API,
+  # which fails closed without either.
+  - helivanta-nats.yaml
+  - helivanta-openfga.yaml
+  # Slice 1b's API. Last, and on sync-wave -1, so it lands after the broker
+  # (-6) and the authorization engine (-2): /readyz checks postgres, nats and
+  # openfga at request time, so on a cold bring-up this pod would otherwise
+  # boot straight into a permanently-unready state.
+  #
+  # Held back until 2026-08-18, when its two OpenBao boot secrets were
+  # provisioned and read back under the pod's own grant. Before that this
+  # entry would have synced a pod that refuses to boot by design
+  # (helivanta#875).
+  - helivanta-api.yaml
+  - helivanta-global-api.yaml
+  # Slice 1b's frontend, on sync-wave 0 — after the API (-1). The shell does
+  # not need the API to boot, but the first page a signed-out clinician loads
+  # calls /api/v1/auth/login straight away, so a cold namespace brought up in
+  # the other order serves a shell whose every request fails.
+  - helivanta-shell.yaml
+  # The edge route table, last (sync-wave 1). Istio accepts a VirtualService
+  # whose destinations do not resolve and 503s them, so publishing the routes
+  # before the workloads exist would make helivanta.app look live while it is
+  # not. Deliberately contains no Gateway — the shared
+  # istio-ingress/tesseract-gateway already admits this host on port 80; see
+  # charts/apps/helivanta-istio/templates/gateway.yaml.
+  - helivanta-istio.yaml
