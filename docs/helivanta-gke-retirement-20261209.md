@@ -1,0 +1,24 @@
+# Helivanta GKE retirement — 9 December 2026
+
+The owner explicitly approved deleting Helivanta from GKE and then explicitly
+included its GCP backups and dedicated storage. This supersedes the earlier
+retain-until-AWS-acceptance condition. The AWS application remains incomplete;
+this retirement removes the currently serving application.
+
+Target: `unidevidp@gmail.com`, project `tesseracthub-480811`, cluster
+`tesseract-prod-in-gke` in `asia-south1`; namespaces `helivanta`,
+`helivanta-growthbook` and `kargo-helivanta` only. Shared controllers, identity,
+GrowthBook, ingress and unrelated products must remain.
+
+Before deletion, resource manifests, seven PV/disk references and secret
+metadata (no values) were captured locally in an AWS KMS envelope-encrypted
+configuration archive. No database contents were copied. Private evidence:
+`~/.local/state/tesserix-parallel-dev/2026-12-09/helivanta-gke-retirement/`.
+Archive manifest SHA256:
+`3ac8cc8ee3d9556d0ce64185c194f61d53f63286493d305b88e09b5ad8383a38`.
+
+The first GitOps step empties the child app inventory with allowEmpty enabled,
+removes dedicated tunnel/recovery/token-review consumers and excludes Helivanta
+from Kargo generation. Parent removal and residual namespace/PV cleanup follow
+only after child pruning. The final deletion record must distinguish GCP
+soft-delete/key/log retention from active resources actually removed.
