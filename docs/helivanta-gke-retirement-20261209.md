@@ -41,3 +41,44 @@ separate backup target plan succeeded and selected exactly nine product
 resources. Terraform source removes product provisioning while preserving the
 project-wide storage DATA_READ/DATA_WRITE audit setting used by other products.
 Historical module fixtures and tests remain archived outside deployed stacks.
+
+
+## Verified deletion results
+
+GKE GitOps completion merged in PR #1795 as `d155c801`: the empty parent is
+removed, shared onboarding explicitly disables all Helivanta integrations and
+its API remains ready (2 replicas, observed generation current). Readback finds
+no Helivanta Argo applications or any of the three dedicated namespaces.
+
+Deleted: CNPG/application resources; seven GKE disks/PVs; the dedicated CNPG
+backup bucket (soft deletion disabled before removing all object versions);
+both verification-file buckets; backup/restore service accounts; monitoring
+uptime check and alert; file audit sink; dedicated custom roles and their
+provisioner/key grants; two cached container packages. A further inventory
+identified the terminated Tally QA VM by its exact tag and disk owner label;
+that VM, its 50 GiB disk and two dedicated firewall rules were also deleted.
+The shared throwaway network was preserved. No matching disk snapshots were
+found for the captured product disks.
+
+Both private-file and audit KMS version 1 are DESTROY_SCHEDULED until
+2027-01-08 (GCP's 30-day delay). The file audit log bucket is DELETE_REQUESTED;
+GCP controls its final removal delay. Key metadata cannot be deleted in GCP.
+
+**Incomplete:** production quarantine/released buckets remain nonempty. The
+human principal has bucket-delete permission but no object list/delete access;
+a bounded DELETE returned 409, while both empty verification buckets returned
+204. A separately presented approval request proposes temporary Storage Admin
+access restricted to just the two remaining buckets and objects, removed after
+deletion. No IAM permission widening has been performed.
+
+Terraform retirement remains proposed in PR #1794. The valid nine-resource
+backup deletion plan could not apply because Atlantis held an active plan lock;
+no force-unlock was attempted. The files plan was incomplete on metadata/IAM
+403s and was not applied. The active Atlantis job for an earlier revision
+prevents replanning newer commits; preserve that lock until it completes. Do
+not claim Terraform state reconciliation or the whole GCP cleanup is complete.
+
+Hosted catalogue-contract, PR validation and Terraform static checks passed on
+`8e358b94`. Repository Tests failed before test execution while fetching the
+upstream Istio Helm repository (403/502). Historical manifest checks passed
+locally (25 affected checks, then 14 focused parent/retirement checks).
