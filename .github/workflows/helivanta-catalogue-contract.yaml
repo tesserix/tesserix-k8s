@@ -5,7 +5,7 @@ on:
     paths:
       - charts/apps/onboarding-service/files/helivanta-catalogue.schema.json
       - charts/thirdparty/growthbook/**
-      - argocd/prod/apps/helivanta/helivanta-growthbook.yaml
+      - retired/helivanta-gke-20261209/helivanta-growthbook.yaml
       - tests/integration/helivanta-catalogue.mjs
       - .github/workflows/helivanta-catalogue-contract.yaml
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
           import re
           from pathlib import Path
           import yaml
-          app = yaml.safe_load(Path('argocd/prod/apps/helivanta/helivanta-growthbook.yaml').read_text())
+          app = yaml.safe_load(Path('retired/helivanta-gke-20261209/helivanta-growthbook.yaml').read_text())
           parameters = {row['name']: row['value'] for row in app['spec']['source']['helm']['parameters']}
           tag, digest = parameters['image.tag'], parameters['image.digest']
           assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', tag)

@@ -32,7 +32,7 @@ def test_api_only_mode_keeps_provider_and_database():
 
 
 def test_live_intent_uses_api_only_after_console_acceptance_and_separate_credentials():
-    app = yaml.safe_load((ROOT / "argocd/prod/apps/helivanta/helivanta-growthbook.yaml").read_text())
+    app = yaml.safe_load((ROOT / "retired/helivanta-gke-20261209/helivanta-growthbook.yaml").read_text())
     values = yaml.safe_load(app["spec"]["source"]["helm"]["values"])
     assert values["helivantaRelease"]["consoleManaged"] is True
     assert values.get("apiOnly", False) is True

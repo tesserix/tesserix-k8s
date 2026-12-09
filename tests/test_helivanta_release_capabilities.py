@@ -212,7 +212,7 @@ def test_seed_writer_can_create_but_cannot_rotate_existing_credentials():
 
 
 def test_dedicated_provider_has_no_shared_secret_or_database_dependency():
-    app = yaml.safe_load((ROOT / 'argocd/prod/apps/helivanta/helivanta-growthbook.yaml').read_text())
+    app = yaml.safe_load((ROOT / 'retired/helivanta-gke-20261209/helivanta-growthbook.yaml').read_text())
     values = yaml.safe_load(app['spec']['source']['helm']['values'])
     args = ['helm', 'template', 'helivanta-growthbook', 'charts/thirdparty/growthbook', '--namespace', 'helivanta-growthbook', '-f', '-']
     result = subprocess.run(args, input=yaml.safe_dump(values), cwd=ROOT, capture_output=True, text=True, check=True)

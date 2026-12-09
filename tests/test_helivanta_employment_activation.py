@@ -49,7 +49,7 @@ def test_default_install_leaves_activation_off(tmp_path):
 
 def test_approved_production_switch_only_enables_owner_on_promoted_image(tmp_path):
     app = yaml.safe_load(
-        (ROOT / "argocd/prod/apps/helivanta/helivanta-api.yaml").read_text()
+        (ROOT / "retired/helivanta-gke-20261209/helivanta-api.yaml").read_text()
     )
     resources = render(tmp_path, app["spec"]["source"]["helm"]["valuesObject"])
     assert activation_consumers(resources) == {("helivanta-api", "api"): "true"}

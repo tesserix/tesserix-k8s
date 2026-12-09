@@ -311,7 +311,7 @@ def test_claim_owner_cannot_miss_the_canonical_mesh_selector_or_identity():
 
 def test_tokenreview_delivery_uses_platform_project_without_broadening_product_authority():
     application = yaml.safe_load(
-        (ROOT / "argocd/prod/apps/global/helivanta-workload-identity.yaml").read_text()
+        (ROOT / "retired/helivanta-gke-20261209/helivanta-workload-identity.yaml").read_text()
     )
     assert application["spec"]["project"] == "platform"
     assert application["spec"]["destination"]["namespace"] == "helivanta"
@@ -327,7 +327,7 @@ def test_tokenreview_delivery_uses_platform_project_without_broadening_product_a
     kustomization = yaml.safe_load(
         (ROOT / "argocd/prod/apps/global/kustomization.yaml").read_text()
     )
-    assert "helivanta-workload-identity.yaml" in kustomization["resources"]
+    assert "helivanta-workload-identity.yaml" not in kustomization["resources"]
 
 
 def test_production_activation_pairs_both_boundaries_and_isolates_review_egress():
@@ -337,7 +337,7 @@ def test_production_activation_pairs_both_boundaries_and_isolates_review_egress(
     deployed = {}
     for chart in ["helivanta-api", "helivanta-global-api"]:
         application = yaml.safe_load(
-            (ROOT / f"argocd/prod/apps/helivanta/{chart}.yaml").read_text()
+            (ROOT / f"retired/helivanta-gke-20261209/{chart}.yaml").read_text()
         )
         settings = application["spec"]["source"]["helm"]["valuesObject"]
         assert settings["clinicalConsent"]["enabled"] is True
