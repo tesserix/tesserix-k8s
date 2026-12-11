@@ -288,23 +288,6 @@ bootstrap:
     - name: helivanta-onboarding-email-reader
       hcl: |
         path "kv/data/helivanta/prod/app/helivanta-onboarding-resend-api-key" { capabilities = ["read"] }
-    - name: seed-civiclens-ai-production
-      hcl: |
-        path "kv/data/civiclens/prod/app/civiclens-ai-gateway-key" { capabilities = ["read", "create", "update"] }
-        path "auth/token/revoke-self" { capabilities = ["update"] }
-    - name: read-civiclens-civiclens-production
-      hcl: |
-        path "kv/data/civiclens/prod/app/civiclens-db-runtime-password" { capabilities = ["read"] }
-        path "kv/data/civiclens/prod/app/civiclens-db-migrator-password" { capabilities = ["read"] }
-        path "kv/data/civiclens/prod/app/civiclens-identity-key" { capabilities = ["read"] }
-        path "kv/data/civiclens/prod/app/civiclens-ai-gateway-key" { capabilities = ["read"] }
-    - name: read-civiclens-agentgateway-system-production
-      hcl: |
-        path "kv/data/civiclens/prod/app/civiclens-ai-gateway-key" { capabilities = ["read"] }
-    - name: read-civiclens-global-production
-      hcl: |
-        path "kv/data/civiclens/prod/app/civiclens-db-runtime-password" { capabilities = ["read"] }
-        path "kv/data/civiclens/prod/app/civiclens-db-migrator-password" { capabilities = ["read"] }
     - name: read-tesserix-cms-cms-production
       hcl: |
         path "kv/data/tesserix-cms/app/tesserix-cms-db-password" { capabilities = ["read"] }
@@ -323,11 +306,6 @@ bootstrap:
     - name: read-tesserix-cms-tesserix-production
       hcl: |
         path "kv/data/tesserix-cms/app/tesserix-cms-tesserix-webhook-secret" { capabilities = ["read"] }
-    - name: zitadel-consumer-provider-reader
-      hcl: |
-        path "kv/data/civiclens/prod/app/civiclens-google-idp-prod" { capabilities = ["read"] }
-        path "kv/data/civiclens/prod/app/civiclens-apple-idp-prod" { capabilities = ["read"] }
-        path "kv/data/civiclens/prod/app/civiclens-facebook-idp-prod" { capabilities = ["read"] }
     - name: questionnaires-writer-reader
       hcl: |
         path "kv/data/questionnaires/prod/app/questionnaires-writer-password" { capabilities = ["read"] }
@@ -991,26 +969,6 @@ bootstrap:
       audience: vault
       ttl: 5m
       maxTTL: 5m
-    - name: seed-civiclens-ai-production
-      serviceAccounts: ["civiclens-ai-secret-seed"]
-      namespaces: ["agentgateway-system"]
-      policies: ["seed-civiclens-ai-production"]
-      ttl: 5m
-    - name: read-civiclens-civiclens-production
-      serviceAccounts: ["civiclens-production-reader"]
-      namespaces: ["civiclens"]
-      policies: ["read-civiclens-civiclens-production"]
-      ttl: 15m
-    - name: read-civiclens-agentgateway-system-production
-      serviceAccounts: ["civiclens-production-reader"]
-      namespaces: ["agentgateway-system"]
-      policies: ["read-civiclens-agentgateway-system-production"]
-      ttl: 15m
-    - name: read-civiclens-global-production
-      serviceAccounts: ["civiclens-production-reader"]
-      namespaces: ["global"]
-      policies: ["read-civiclens-global-production"]
-      ttl: 15m
     - name: read-tesserix-cms-cms-production
       serviceAccounts: ["tesserix-cms-production-reader"]
       namespaces: ["cms"]
@@ -1031,12 +989,6 @@ bootstrap:
       namespaces: ["tesserix"]
       policies: ["read-tesserix-cms-tesserix-production"]
       ttl: 15m
-    - name: zitadel-consumer-provider-reader
-      serviceAccounts: ["zitadel-operator"]
-      namespaces: ["identity-operator"]
-      policies: ["zitadel-consumer-provider-reader"]
-      audience: openbao
-      ttl: "5m"
     - name: questionnaires-writer-reader
       serviceAccounts: ["questionnaires-writer-reader"]
       namespaces: ["tesserix"]
